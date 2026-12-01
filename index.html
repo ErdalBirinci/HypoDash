@@ -59,7 +59,7 @@
 
       <div class="console">
         <div class="screen">
-          <iframe src="game.html?embed=1" title="HypoDash — playable demo"></iframe>
+          <iframe data-src="game.html?embed=1" title="HypoDash — playable demo"></iframe>
           <a class="poster" href="game.html">
             <span class="poster-mark">HypoDash</span>
             <span class="poster-line">The live demo needs a wider screen than this one.</span>
@@ -192,6 +192,23 @@
 </main>
 
 <script>
+  /* the demo frame only exists on wide screens: on phones the poster stands in
+     for it, and the game is never downloaded or booted in the background */
+  (function () {
+    var frame = document.querySelector('.screen iframe');
+    var wide = window.matchMedia('(min-width: 701px)');
+
+    function load() {
+      if (wide.matches && frame && !frame.hasAttribute('src')) {
+        frame.setAttribute('src', frame.getAttribute('data-src'));
+      }
+    }
+
+    load();
+    if (wide.addEventListener) wide.addEventListener('change', load);
+    else if (wide.addListener) wide.addListener(load);
+  })();
+
   /* a shared score arrives as ?s=<score> and becomes a challenge line */
   (function () {
     var score = parseInt(new URLSearchParams(location.search).get('s') || '0', 10);
