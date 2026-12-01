@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>HypoDash — measurement</title>
+<meta name="theme-color" content="#12040f" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    padding: 28px 20px 60px;
+    background: #0b0208;
+    background-image:
+      radial-gradient(900px 500px at 20% 0%, rgba(120, 16, 52, 0.35), transparent 65%),
+      radial-gradient(700px 420px at 90% 10%, rgba(20, 90, 80, 0.16), transparent 60%);
+    color: #f7f2ff;
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 22px; }
+  h1 { font-size: 18px; letter-spacing: 0.12em; text-transform: uppercase; margin: 0; color: #ffb0c4; }
+  .stamp { color: #8d5a75; font-size: 11px; letter-spacing: 0.08em; }
+  .stamp b { color: #c39ab1; font-weight: 600; }
+  button {
+    margin-left: auto;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: #ffc14d;
+    background: rgba(255, 193, 77, 0.08);
+    border: 1px solid rgba(255, 193, 77, 0.45);
+    border-radius: 999px;
+    padding: 7px 15px;
+    cursor: pointer;
+  }
+  button:hover { background: rgba(255, 193, 77, 0.16); }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .card {
+    border: 1px solid rgba(255, 176, 196, 0.18);
+    border-radius: 10px;
+    background: rgba(18, 4, 15, 0.72);
+    padding: 14px 16px;
+  }
+  .card .label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #a4738c; }
+  .card .value { font-size: 27px; letter-spacing: -0.01em; margin: 6px 0 2px; color: #fff2f7; }
+  .card .note { font-size: 11px; color: #8d5a75; }
+  .card.step .note b { color: #39f5d0; font-weight: 600; }
+  h2 { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #a4738c; margin: 30px 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid rgba(255, 176, 196, 0.1); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: #8d5a75; font-weight: 500; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; }
+  td { color: #e6d5de; }
+  td.zero { color: #5f3d50; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .msg {
+    border: 1px solid rgba(255, 193, 77, 0.3);
+    border-radius: 10px;
+    background: rgba(255, 193, 77, 0.06);
+    padding: 12px 14px;
+    color: #ffd98f;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  a { color: #ffb0c4; }
+  @media (max-width: 720px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .split { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>HypoDash · measurement</h1>
+    <span class="stamp">updated <b id="stamp">—</b></span>
+    <button id="reload" type="button">Refresh</button>
+  </header>
+
+  <div id="notice" class="msg" hidden></div>
+
+  <h2>Today's funnel</h2>
+  <div class="grid" id="funnel"></div>
+
+  <div class="split">
+    <div>
+      <h2>Shares by platform</h2>
+      <table id="shares"></table>
+    </div>
+    <div>
+      <h2>Page views today</h2>
+      <table id="paths"></table>
+    </div>
+  </div>
+
+  <h2>Last days</h2>
+  <table id="days"></table>
+</div>
+
+<script>
+  (function () {
+    'use strict';
+
+    var stamp = document.getElementById('stamp');
+    var notice = document.getElementById('notice');
+    var funnelEl = document.getElementById('funnel');
+    var sharesEl = document.getElementById('shares');
+    var pathsEl = document.getElementById('paths');
+    var daysEl = document.getElementById('days');
+
+    function today() {
+      return new Date().toISOString().slice(0, 10);
+    }
+
+    function num(n) {
+      return (n || 0).toLocaleString('en-US');
+    }
+
+    function pct(part, whole) {
+      if (!whole) return '—';
+      return Math.round((part / whole) * 100) + '%';
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"]/g, function (c) {
+        return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+      });
+    }
+
+    function card(label, value, note, step) {
+      return '<div class="card' + (step ? ' step' : '') + '">' +
+        '<div class="label">' + esc(label) + '</div>' +
+        '<div class="value">' + num(value) + '</div>' +
+        '<div class="note">' + note + '</div>' +
+        '</div>';
+    }
+
+    function table(rows) {
+      return '<tbody>' + rows.map(function (r) {
+        return '<tr>' + r.map(function (cell, i) {
+          var cls = i > 0 && !cell.count ? ' class="zero"' : '';
+          return '<td' + cls + '>' + (i === 0 ? esc(cell.text) : num(cell.count)) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody>';
+    }
+
+    function head(cells) {
+      return '<thead><tr>' + cells.map(function (c) {
+        return '<th>' + esc(c) + '</th>';
+      }).join('') + '</tr></thead>';
+    }
+
+    function render(stats, events) {
+      var day = today();
+      var ev = {};
+      var views = {};
+      var shares = { native: 0, x: 0, facebook: 0, instagram: 0, save: 0 };
+
+      events.forEach(function (row) {
+        if (row.day !== day) return;
+        ev[row.name] = (ev[row.name] || 0) + row.n;
+        if (row.name.indexOf('share:') === 0) {
+          var kind = row.name.slice(6);
+          shares[kind] = (shares[kind] || 0) + row.n;
+        }
+      });
+
+      stats.forEach(function (row) {
+        if (row.day !== day) return;
+        views[row.path] = (views[row.path] || 0) + row.n;
+      });
+
+      var shareTotal = Object.keys(shares).reduce(function (sum, k) { return sum + shares[k]; }, 0);
+      var challenge = ev.challenge || 0;
+      var start = ev.start || 0;
+      var gameover = ev.gameover || 0;
+      var fromShare = ev['share'] || 0;
+
+      funnelEl.innerHTML =
+        card('Challenge visits', challenge, 'arrived from a shared card', true) +
+        card('Runs started', start, '<b>' + pct(start, challenge) + '</b> of challenge visits', true) +
+        card('Runs finished', gameover, '<b>' + pct(gameover, start) + '</b> of starts', true) +
+        card('Cards shared', shareTotal + fromShare, '<b>' + pct(shareTotal + fromShare, gameover) + '</b> of finishes', true);
+
+      sharesEl.innerHTML = head(['Platform', 'Count']) + table(
+        Object.keys(shares).map(function (k) {
+          return [{ text: k, count: shares[k] }, { text: '', count: shares[k] }];
+        })
+      );
+
+      var pathKeys = Object.keys(views).sort(function (a, b) { return views[b] - views[a]; });
+      pathsEl.innerHTML = head(['Path', 'Views']) + table(
+        pathKeys.length
+          ? pathKeys.map(function (k) { return [{ text: k, count: views[k] }, { text: '', count: views[k] }]; })
+          : [[{ text: 'nothing today', count: 0 }]]
+      );
+
+      var dayKeys = {};
+      stats.concat(events).forEach(function (row) { dayKeys[row.day] = true; });
+      var days = Object.keys(dayKeys).sort().reverse().slice(0, 7);
+
+      daysEl.innerHTML = head(['Day', 'Views', 'Challenge', 'Start', 'Finish', 'Share']) +
+        table(days.map(function (d) {
+          var v = stats.filter(function (r) { return r.day === d; })
+            .reduce(function (s, r) { return s + r.n; }, 0);
+          var pick = function (name) {
+            return events.filter(function (r) { return r.day === d && r.name === name; })
+              .reduce(function (s, r) { return s + r.n; }, 0);
+          };
+          var share = events.filter(function (r) { return r.day === d && r.name.indexOf('share') === 0; })
+            .reduce(function (s, r) { return s + r.n; }, 0);
+          return [
+            { text: d, count: v },
+            { text: '', count: v },
+            { text: '', count: pick('challenge') },
+            { text: '', count: pick('start') },
+            { text: '', count: pick('gameover') },
+            { text: '', count: share }
+          ];
+        }));
+
+      stamp.textContent = new Date().toLocaleTimeString();
+    }
+
+    function load() {
+      notice.hidden = true;
+      Promise.all([
+        fetch('api/stats', { cache: 'no-store' }),
+        fetch('api/events', { cache: 'no-store' })
+      ]).then(function (res) {
+        if (!res[0].ok || !res[1].ok) throw new Error('http ' + res[0].status + '/' + res[1].status);
+        return Promise.all([res[0].json(), res[1].json()]);
+      }).then(function (data) {
+        render(data[0], data[1]);
+      }).catch(function () {
+        notice.hidden = false;
+        notice.innerHTML =
+          'This page reads the counters from the hosted build at <code>/api/stats</code> and ' +
+          '<code>/api/events</code>. This copy has no Worker behind it — open the Freebuff host ' +
+          'instead: <a href="https://hypodash-qp9sq2.freebuff.site/stats">hypodash-qp9sq2.freebuff.site/stats</a>.';
+      });
+    }
+
+    document.getElementById('reload').addEventListener('click', load);
+    load();
+    setInterval(load, 15000);
+  })();
+</script>
+</body>
+</html>

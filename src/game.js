@@ -183,7 +183,8 @@
     lastInten: -1,
     over: { t: 0, cause: '', sub: '', rows: [] },
     trailTimer: 0,
-    hint: ''
+    hint: '',
+    steered: false
   };
 
   /* background decoration */
@@ -264,6 +265,7 @@
     G.lastInten = -1;
     G.trailTimer = 0;
     G.hint = '';
+    G.steered = false;
     G.over = { t: 0, cause: '', sub: '', rows: [] };
 
     window.HypoAudio.init();
@@ -434,6 +436,7 @@
   function moveToLane(lane) {
     if (lane !== G.player.lane) {
       G.player.lane = lane;
+      G.steered = true;
       window.HypoAudio.sfx.move();
     }
   }
@@ -539,9 +542,15 @@
       window.HypoAudio.setIntensity(inten);
     }
 
-    G.hint = G.run < 5 ? 'UP / DOWN TO CHANGE LANE'
-      : (G.gateSeen && G.run < 13) ? 'THREAD THE INSULIN GATE GAP'
-      : '';
+    /* in portrait a drag is the whole control scheme, so its hint waits until
+       one has actually happened instead of counting down from the start */
+    if (G.run < 5 || (PORTRAIT && !G.steered && G.run < 9)) {
+      G.hint = PORTRAIT ? 'DRAG LEFT / RIGHT TO STEER' : 'UP / DOWN TO CHANGE LANE';
+    } else if (G.gateSeen && G.run < 13) {
+      G.hint = 'THREAD THE INSULIN GATE GAP';
+    } else {
+      G.hint = '';
+    }
 
     if (G.glucose <= 0) gameOver('HYPOGLYCEMIA');
     else if (G.glucose >= 100) gameOver('HYPERGLYCEMIA');
@@ -1449,7 +1458,8 @@
       if (Math.sin(G.time * 4) > -0.3) {
         txt('TAP TO RETRY', VW / 2, 190, { scale: 2, color: C.white, align: 'center', shadow: '#000000' });
       }
-      txt('ESC  TITLE', VW / 2, 212, { color: C.faint, align: 'center' });
+      /* no Esc key on a phone: point at the card instead */
+      txt('SHARE THIS RUN', VW / 2, 212, { color: C.faint, align: 'center' });
     }
     ctx.globalAlpha = 1;
   }
@@ -1522,15 +1532,23 @@
     var portrait = false;
     if (window.matchMedia) portrait = window.matchMedia('(orientation: portrait)').matches;
     portrait = portrait && window.innerWidth <= 820;
-    if (portrait === PORTRAIT) return;
+    if (portrait !== PORTRAIT) {
+      PORTRAIT = portrait;
+      VW = PORTRAIT ? H : W;
+      VH = PORTRAIT ? W : H;
+      canvas.width = VW;
+      canvas.height = VH;
+      ctx.imageSmoothingEnabled = false;
+      document.body.classList.toggle('is-portrait', PORTRAIT);
+    }
+    describeCanvas();
+  }
 
-    PORTRAIT = portrait;
-    VW = PORTRAIT ? H : W;
-    VH = PORTRAIT ? W : H;
-    canvas.width = VW;
-    canvas.height = VH;
-    ctx.imageSmoothingEnabled = false;
-    document.body.classList.toggle('is-portrait', PORTRAIT);
+  /* the control scheme changes with the layout, so the label has to follow */
+  function describeCanvas() {
+    canvas.setAttribute('aria-label', PORTRAIT
+      ? 'HypoDash game screen. Drag left and right to change lane, tap to start, pause or retry.'
+      : 'HypoDash game screen. Arrow keys or W and S change lane, P pauses, M mutes.');
   }
 
   function fit() {

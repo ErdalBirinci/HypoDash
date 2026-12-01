@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 OUT = ROOT / "dist"
 
-FILES = ["index.html", "game.html", "style.css", "landing.css", "favicon.svg", "og.jpg"]
+FILES = ["index.html", "game.html", "stats.html", "style.css", "landing.css", "favicon.svg", "og.jpg"]
 DIRS = ["src"]
 
 # Only this build ships the Worker, so only this build gets the counter

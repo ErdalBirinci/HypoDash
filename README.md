@@ -19,6 +19,10 @@ shipped exactly as written. Deploying does need one step, the copy into
   to the browser (see [Sharing a score](#sharing-a-score)).
 - `style.css` — the game's dark maroon palette. `landing.css` — the landing
   page's warm paper palette.
+- `stats.html` — the measurement page (`/stats` on the hosted build): today's
+  challenge → start → finish → share funnel, shares per platform, page views
+  and the last days, read straight from the API. On a static copy it says so
+  and links to the hosted one.
 - `favicon.svg`, `og.jpg` — icon and link-preview image.
 - `tests/rules.test.js` — Node tests for the rules.
 - `serve.py`, `build.py`, `worker.js`, `deploy.manifest.json` — local server,
@@ -100,7 +104,8 @@ folder plus `worker.js`, which serves the assets, a cookieless daily page
 counter (`POST /api/hit`, totals at `GET /api/stats`) and a small event tally
 (`POST /api/event` with `start`, `gameover`, `share`, `share:<platform>` or
 `challenge`, totals at `GET /api/events`). Only those names are accepted, so
-the table cannot fill with junk. `build.py` also injects the
+the table cannot fill with junk. `/stats` renders both of those counters as a
+page, no curl needed. `build.py` also injects the
 counter's endpoint meta tag into `dist/`, so a plain static copy of the same
 pages — GitHub Pages, or the local server — never calls an endpoint that does
 not exist there. Without a database binding the endpoints stay quiet and the
