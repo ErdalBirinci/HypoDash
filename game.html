@@ -27,6 +27,21 @@
       <canvas id="game" width="480" height="270" role="application" aria-label="HypoDash game screen. Arrow keys or W and S change lane, P pauses, M mutes."></canvas>
       <div class="scanlines" aria-hidden="true"></div>
       <div class="vignette" aria-hidden="true"></div>
+      <div id="share" class="share" hidden>
+        <img id="share-thumb" class="share-thumb" alt="Score card preview" width="56" height="70" />
+        <div class="share-body">
+          <p class="share-title">Share this run</p>
+          <div class="share-actions">
+            <button type="button" class="ctrl" data-share="native">Share image</button>
+            <button type="button" class="ctrl" data-share="x">X</button>
+            <button type="button" class="ctrl" data-share="facebook">Facebook</button>
+            <button type="button" class="ctrl" data-share="instagram">Instagram</button>
+            <button type="button" class="ctrl" data-share="save">Save PNG</button>
+            <button type="button" class="ctrl" data-share="close" aria-label="Close share panel">Close</button>
+          </div>
+          <p class="share-note" hidden></p>
+        </div>
+      </div>
     </div>
     <p class="caption"><span>&#8593;&#8595; / W S</span> move &middot; <span>P</span> pause &middot; <span>M</span> mute &middot; <a href="index.html">About</a></p>
     <div class="controls">
@@ -54,6 +69,7 @@
   <script src="src/font.js"></script>
   <script src="src/audio.js"></script>
   <script src="src/rules.js"></script>
+  <script src="src/share.js"></script>
   <script src="src/game.js"></script>
   <script>
     /* on-screen controls, so touch players are not stuck without P and M */
@@ -74,23 +90,98 @@
 
       muteBtn.setAttribute('aria-pressed', String(window.HypoAudio.isMuted()));
 
-      var shareBtn = document.getElementById('btn-share');
-      shareBtn.addEventListener('click', function () {
-        var url = new URL('index.html', location.href);
-        url.searchParams.set('s', window.HypoDash.state.pbs.score);
+      window.toggleShare = function (force) {
+        var panel = document.getElementById('share');
+        if (!panel) return;
+        if (panel.hidden || force === true) window.openShare && window.openShare();
+        else panel.hidden = true;
+      };
 
-        var done = function () {
-          shareBtn.textContent = 'Copied';
-          document.getElementById('a11y-status').textContent = 'Share link copied to the clipboard.';
-          setTimeout(function () { shareBtn.textContent = 'Share'; }, 1600);
-        };
+      document.getElementById('btn-share').addEventListener('click', function () {
+        window.toggleShare();
+      });
+    })();
+  </script>
+  <script>
+    /* the score card: built locally, handed to the browser to share */
+    (function () {
+      var panel = document.getElementById('share');
+      var thumb = document.getElementById('share-thumb');
+      var note = panel.querySelector('.share-note');
 
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(url.href).then(done, function () {
-            window.prompt('Copy this link:', url.href);
+      function state() {
+        return window.HypoDash.state;
+      }
+
+      function say(message) {
+        note.textContent = message;
+        note.hidden = !message;
+      }
+
+      window.openShare = function () {
+        thumb.src = window.HypoShare.dataUrl(state());
+        say('');
+        panel.hidden = false;
+      };
+
+      document.addEventListener('hypodash:gameover', function () {
+        if (document.body.classList.contains('is-embed')) return;
+        setTimeout(window.openShare, 700); /* let the death screen land first */
+      });
+
+      document.addEventListener('hypodash:start', function () {
+        panel.hidden = true;
+      });
+
+      panel.addEventListener('click', function (ev) {
+        var button = ev.target.closest('button[data-share]');
+        if (!button) return;
+        var kind = button.getAttribute('data-share');
+        var s = state();
+
+        if (kind === 'close') {
+          panel.hidden = true;
+          return;
+        }
+
+        if (kind === 'save') {
+          window.HypoShare.save(s).then(function () {
+            say('Image saved. Post it wherever you like.');
           });
-        } else {
-          window.prompt('Copy this link:', url.href);
+          return;
+        }
+
+        if (kind === 'native') {
+          window.HypoShare.shareImage(s).then(function (result) {
+            if (result === 'shared') say('Shared.');
+            else if (result === 'unsupported')
+              say('This browser cannot hand an image to the share sheet — use Save PNG.');
+            else if (result === 'failed') say('Sharing failed — use Save PNG instead.');
+          });
+          return;
+        }
+
+        var link = window.HypoShare.link(s);
+        var text = window.HypoShare.text(s);
+
+        if (kind === 'x') {
+          window.open(
+            'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) +
+              '&url=' + encodeURIComponent(link),
+            '_blank',
+            'noopener'
+          );
+        } else if (kind === 'facebook') {
+          window.open(
+            'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link),
+            '_blank',
+            'noopener'
+          );
+        } else if (kind === 'instagram') {
+          /* Instagram has no web upload; save the card and let them post it */
+          window.HypoShare.save(s).then(function () {
+            say('Instagram has no web posting: the card is saved — open Instagram and post it.');
+          });
         }
       });
     })();

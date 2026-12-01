@@ -264,6 +264,7 @@
     window.HypoAudio.setMusic('play');
     window.HypoAudio.setIntensity(0.35);
     announce('Run started. Glucose sixty percent.');
+    document.dispatchEvent(new CustomEvent('hypodash:start'));
   }
 
   function toTitle() {
@@ -308,6 +309,7 @@
     announce(cause === 'HYPOGLYCEMIA'
       ? 'Hypoglycemia. Blood glucose depleted.'
       : 'Hyperglycemia. Insulin overload.');
+    document.dispatchEvent(new CustomEvent('hypodash:gameover'));
     G.shake = 14;
     G.flash = 0.65;
     burst(PLAYER_X, G.player.y, 26, C.amber);

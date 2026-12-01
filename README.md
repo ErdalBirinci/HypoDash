@@ -15,6 +15,8 @@ shipped exactly as written. Deploying does need one step, the copy into
   pure functions, shared by the game and the tests.
 - `src/font.js`, `src/audio.js`, `src/game.js` — pixel font, Web Audio synth,
   and the game loop itself.
+- `src/share.js` — draws a finished run as a 1080×1350 score card and hands it
+  to the browser (see [Sharing a score](#sharing-a-score)).
 - `style.css` — the game's dark maroon palette. `landing.css` — the landing
   page's warm paper palette.
 - `favicon.svg`, `og.jpg` — icon and link-preview image.
@@ -48,6 +50,25 @@ node --test tests/rules.test.js
 Covers the euglycemic band, the carb curve (including its floor and the softer
 opening), drain under speed, storms and being outside the band, and the extra
 lead the first gate gets.
+
+## Sharing a score
+
+When a run ends (and from the Share button under the screen) the game offers the
+score as an image. The card is drawn locally on a canvas by `src/share.js` — a
+1080×1350 PNG with the wordmark, the score, how the run ended, and survived /
+carbs / gates / best — so nothing about the player leaves the page.
+
+- **Share image** uses the Web Share API with the PNG attached. On a phone that
+  is the sheet Instagram, X and Facebook appear in; it is the only route to
+  Instagram, which has no web upload.
+- **X** and **Facebook** open their web intents with a caption and a link to
+  `index.html?s=<score>`. Those intents cannot attach a file, so the picture in
+  the post is the link's `og.jpg` preview; the card is available through Save
+  PNG and the native sheet.
+- **Save PNG** downloads the card; the panel then says to post it wherever.
+
+The panel never appears inside the landing page's `?embed=1` frame, and any new
+run closes it. Browsers without file sharing fall back to Save PNG.
 
 ## Deploying
 

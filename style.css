@@ -140,8 +140,63 @@ canvas#game {
   outline-offset: 2px;
 }
 
+/* the score card panel, laid over the bottom of the screen at game over */
+.share {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 176, 196, 0.22);
+  border-radius: 10px;
+  background: rgba(12, 3, 9, 0.9);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  z-index: 3;
+}
+
+.share[hidden] { display: none; }
+
+.share-thumb {
+  flex: none;
+  width: 56px;
+  height: 70px;
+  border: 1px solid rgba(255, 176, 196, 0.3);
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+.share-body { min-width: 0; }
+
+.share-title {
+  margin: 0 0 6px;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #ffb0c4;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.share-note {
+  margin: 6px 0 0;
+  font-size: 10px;
+  line-height: 1.4;
+  color: #d9a9bd;
+}
+
+.share-note[hidden] { display: none; }
+
 /* inside the landing page's frame the page chrome is supplied by the page */
 body.is-embed .controls { display: none; }
+body.is-embed .share { display: none; }
 
 /* readable by assistive tech, invisible on screen */
 .visually-hidden {
