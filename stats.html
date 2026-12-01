@@ -49,7 +49,7 @@
   .card .label { font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: #a4738c; }
   .card .value { font-size: 27px; letter-spacing: -0.01em; margin: 6px 0 2px; color: #fff2f7; }
   .card .note { font-size: 11px; color: #8d5a75; }
-  .card.step .note b { color: #39f5d0; font-weight: 600; }
+  .card .note b { color: #39f5d0; font-weight: 600; }
   h2 { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #a4738c; margin: 30px 0 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 12px; }
   th, td { text-align: right; padding: 7px 8px; border-bottom: 1px solid rgba(255, 176, 196, 0.1); }
@@ -106,6 +106,9 @@
   (function () {
     'use strict';
 
+    var PLATFORMS = ['native', 'x', 'facebook', 'instagram', 'save'];
+    var FUNNEL = ['challenge', 'start', 'gameover'];
+
     var stamp = document.getElementById('stamp');
     var notice = document.getElementById('notice');
     var funnelEl = document.getElementById('funnel');
@@ -122,8 +125,7 @@
     }
 
     function pct(part, whole) {
-      if (!whole) return '—';
-      return Math.round((part / whole) * 100) + '%';
+      return whole ? Math.round((part / whole) * 100) + '%' : '—';
     }
 
     function esc(s) {
@@ -132,97 +134,87 @@
       });
     }
 
-    function card(label, value, note, step) {
-      return '<div class="card' + (step ? ' step' : '') + '">' +
-        '<div class="label">' + esc(label) + '</div>' +
-        '<div class="value">' + num(value) + '</div>' +
-        '<div class="note">' + note + '</div>' +
-        '</div>';
-    }
-
-    function table(rows) {
-      return '<tbody>' + rows.map(function (r) {
-        return '<tr>' + r.map(function (cell, i) {
-          var cls = i > 0 && !cell.count ? ' class="zero"' : '';
-          return '<td' + cls + '>' + (i === 0 ? esc(cell.text) : num(cell.count)) + '</td>';
-        }).join('') + '</tr>';
-      }).join('') + '</tbody>';
-    }
-
-    function head(cells) {
-      return '<thead><tr>' + cells.map(function (c) {
-        return '<th>' + esc(c) + '</th>';
+    /* rows are [label, ...numbers]: the label is text, everything after it is a
+       right-aligned count that greys out when it is zero */
+    function table(headers, rows) {
+      var head = '<thead><tr>' + headers.map(function (h) {
+        return '<th>' + esc(h) + '</th>';
       }).join('') + '</tr></thead>';
+
+      var body = rows.map(function (row) {
+        return '<tr>' + row.map(function (cell, i) {
+          if (i === 0) return '<td>' + esc(cell) + '</td>';
+          return '<td' + (cell ? '' : ' class="zero"') + '>' + num(cell) + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+
+      return head + '<tbody>' + body + '</tbody>';
     }
 
-    function render(stats, events) {
+    function card(label, value, note) {
+      return '<div class="card"><div class="label">' + esc(label) + '</div>' +
+        '<div class="value">' + num(value) + '</div>' +
+        '<div class="note">' + note + '</div></div>';
+    }
+
+    /* One pass over both APIs: a bucket per day, and today's numbers on top. */
+    function summarise(stats, events) {
       var day = today();
-      var ev = {};
-      var views = {};
-      var shares = { native: 0, x: 0, facebook: 0, instagram: 0, save: 0 };
+      var days = {};
+      var paths = {};
+
+      function bucket(d) {
+        return days[d] || (days[d] = {
+          views: 0, challenge: 0, start: 0, gameover: 0, share: 0, platforms: {}
+        });
+      }
 
       events.forEach(function (row) {
-        if (row.day !== day) return;
-        ev[row.name] = (ev[row.name] || 0) + row.n;
+        var b = bucket(row.day);
         if (row.name.indexOf('share:') === 0) {
-          var kind = row.name.slice(6);
-          shares[kind] = (shares[kind] || 0) + row.n;
+          var platform = row.name.slice(6);
+          b.share += row.n;
+          b.platforms[platform] = (b.platforms[platform] || 0) + row.n;
+        } else if (FUNNEL.indexOf(row.name) !== -1) {
+          b[row.name] += row.n;
         }
       });
 
       stats.forEach(function (row) {
-        if (row.day !== day) return;
-        views[row.path] = (views[row.path] || 0) + row.n;
+        bucket(row.day).views += row.n;
+        if (row.day === day) paths[row.path] = (paths[row.path] || 0) + row.n;
       });
 
-      var shareTotal = Object.keys(shares).reduce(function (sum, k) { return sum + shares[k]; }, 0);
-      var challenge = ev.challenge || 0;
-      var start = ev.start || 0;
-      var gameover = ev.gameover || 0;
-      var fromShare = ev['share'] || 0;
+      return { today: bucket(day), paths: paths, days: days };
+    }
+
+    function render(stats, events) {
+      var summary = summarise(stats, events);
+      var t = summary.today;
+      var shared = PLATFORMS.reduce(function (sum, k) {
+        return sum + (t.platforms[k] || 0);
+      }, 0);
 
       funnelEl.innerHTML =
-        card('Challenge visits', challenge, 'arrived from a shared card', true) +
-        card('Runs started', start, '<b>' + pct(start, challenge) + '</b> of challenge visits', true) +
-        card('Runs finished', gameover, '<b>' + pct(gameover, start) + '</b> of starts', true) +
-        card('Cards shared', shareTotal + fromShare, '<b>' + pct(shareTotal + fromShare, gameover) + '</b> of finishes', true);
+        card('Challenge visits', t.challenge, 'arrived from a shared card') +
+        card('Runs started', t.start, '<b>' + pct(t.start, t.challenge) + '</b> of challenge visits') +
+        card('Runs finished', t.gameover, '<b>' + pct(t.gameover, t.start) + '</b> of starts') +
+        card('Cards shared', shared, '<b>' + pct(shared, t.gameover) + '</b> of finishes');
 
-      sharesEl.innerHTML = head(['Platform', 'Count']) + table(
-        Object.keys(shares).map(function (k) {
-          return [{ text: k, count: shares[k] }, { text: '', count: shares[k] }];
-        })
-      );
+      sharesEl.innerHTML = table(['Platform', 'Count'], PLATFORMS.map(function (k) {
+        return [k, t.platforms[k] || 0];
+      }));
 
-      var pathKeys = Object.keys(views).sort(function (a, b) { return views[b] - views[a]; });
-      pathsEl.innerHTML = head(['Path', 'Views']) + table(
-        pathKeys.length
-          ? pathKeys.map(function (k) { return [{ text: k, count: views[k] }, { text: '', count: views[k] }]; })
-          : [[{ text: 'nothing today', count: 0 }]]
-      );
+      var paths = Object.keys(summary.paths)
+        .sort(function (a, b) { return summary.paths[b] - summary.paths[a]; })
+        .map(function (p) { return [p, summary.paths[p]]; });
+      pathsEl.innerHTML = table(['Path', 'Views'], paths.length ? paths : [['nothing today', 0]]);
 
-      var dayKeys = {};
-      stats.concat(events).forEach(function (row) { dayKeys[row.day] = true; });
-      var days = Object.keys(dayKeys).sort().reverse().slice(0, 7);
-
-      daysEl.innerHTML = head(['Day', 'Views', 'Challenge', 'Start', 'Finish', 'Share']) +
-        table(days.map(function (d) {
-          var v = stats.filter(function (r) { return r.day === d; })
-            .reduce(function (s, r) { return s + r.n; }, 0);
-          var pick = function (name) {
-            return events.filter(function (r) { return r.day === d && r.name === name; })
-              .reduce(function (s, r) { return s + r.n; }, 0);
-          };
-          var share = events.filter(function (r) { return r.day === d && r.name.indexOf('share') === 0; })
-            .reduce(function (s, r) { return s + r.n; }, 0);
-          return [
-            { text: d, count: v },
-            { text: '', count: v },
-            { text: '', count: pick('challenge') },
-            { text: '', count: pick('start') },
-            { text: '', count: pick('gameover') },
-            { text: '', count: share }
-          ];
-        }));
+      var days = Object.keys(summary.days).sort().reverse().slice(0, 7).map(function (d) {
+        var b = summary.days[d];
+        return [d, b.views, b.challenge, b.start, b.gameover, b.share];
+      });
+      daysEl.innerHTML = table(['Day', 'Views', 'Challenge', 'Start', 'Finish', 'Share'], days);
 
       stamp.textContent = new Date().toLocaleTimeString();
     }

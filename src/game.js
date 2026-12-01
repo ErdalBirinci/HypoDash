@@ -48,6 +48,18 @@
   var VW = W;
   var VH = H;
 
+  /* a share card links to game.html?s=<score>, and that number is the score to
+     beat; without it the game is just a run against your own best */
+  var TARGET = (function () {
+    var raw = 0;
+    try {
+      raw = parseInt(new URLSearchParams(location.search).get('s') || '0', 10);
+    } catch (e) {
+      raw = 0;
+    }
+    return raw > 0 ? raw : 0;
+  })();
+
   /* ───────────────────────────── helpers ───────────────────────────── */
 
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -341,6 +353,11 @@
       { label: 'GATES', value: String(cur.gates), delta: cur.gates - prev.gates },
       { label: 'MAX COMBO', value: 'x' + cur.combo, delta: cur.combo - prev.combo }
     ];
+
+    /* arrived from a card: how far this run was from the score it promised */
+    if (TARGET) {
+      G.over.rows.push({ label: 'TARGET', value: pad(TARGET, 6), delta: cur.score - TARGET });
+    }
 
     window.HypoAudio.sfx.gameover();
     window.HypoAudio.setMusic('menu');
@@ -1241,7 +1258,12 @@
 
     txt('ARROWS / WASD  MOVE    P  PAUSE    M  MUTE', W / 2, 206, { color: C.dim, align: 'center' });
     txt('BEST ' + pad(G.pbs.score, 6), W / 2, 224, { color: C.amber, align: 'center' });
-    txt('60 FPS  ·  WEB AUDIO SYNTH', W / 2, 240, { color: '#7a4d66', align: 'center' });
+    if (TARGET) {
+      txt('TARGET ' + pad(TARGET, 6) + '  ·  BEAT IT', W / 2, 240, { color: C.cyan, align: 'center' });
+      txt('60 FPS  ·  WEB AUDIO SYNTH', W / 2, 254, { color: '#7a4d66', align: 'center' });
+    } else {
+      txt('60 FPS  ·  WEB AUDIO SYNTH', W / 2, 240, { color: '#7a4d66', align: 'center' });
+    }
   }
 
   function drawEcg(y) {
@@ -1301,7 +1323,9 @@
     px(105, 92, 270, 1, 'rgba(255,77,109,0.22)');
 
     var rows = G.over.rows || [];
-    for (var i = 0; i < rows.length; i++) statRow(rows[i].label, rows[i].value, 100 + i * 12, rows[i].delta);
+    /* the optional TARGET row must not push the prompt off the panel */
+    var gap = rows.length > 6 ? 10 : 12;
+    for (var i = 0; i < rows.length; i++) statRow(rows[i].label, rows[i].value, 100 + i * gap, rows[i].delta);
 
     if (G.over.t > 0.55) {
       if (Math.sin(G.time * 4) > -0.3) {
@@ -1397,6 +1421,9 @@
     }
     txt('DRAG LEFT / RIGHT TO STEER', VW / 2, 330, { color: C.faint, align: 'center' });
     txt('BEST ' + pad(G.pbs.score, 6), VW / 2, 360, { color: C.amber, align: 'center' });
+    if (TARGET) {
+      txt('TARGET ' + pad(TARGET, 6) + '  ·  BEAT IT', VW / 2, 386, { color: C.cyan, align: 'center' });
+    }
     txt('60 FPS  ·  WEB AUDIO SYNTH', VW / 2, 408, { color: '#7a4d66', align: 'center' });
   }
 
@@ -1440,9 +1467,10 @@
     txt(G.over.sub, VW / 2, 80, { color: C.faint, align: 'center' });
     px(28, 92, VW - 56, 1, 'rgba(255,77,109,0.22)');
 
+    var gap = rows.length > 6 ? 11 : 13;
     for (i = 0; i < rows.length; i++) {
       r = rows[i];
-      y = 100 + i * 13;
+      y = 100 + i * gap;
       txt(r.label, 28, y, { color: C.faint });
       txt(r.value, VW - 62, y, { color: C.white, align: 'right' });
       if (r.delta) {
