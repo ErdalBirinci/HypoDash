@@ -263,6 +263,7 @@
     window.HypoAudio.sfx.start();
     window.HypoAudio.setMusic('play');
     window.HypoAudio.setIntensity(0.35);
+    announce('Run started. Glucose sixty percent.');
   }
 
   function toTitle() {
@@ -272,15 +273,26 @@
     G.floats.length = 0;
     G.banner = null;
     window.HypoAudio.setMusic('menu');
+    announce('Title screen. Press Enter to start.');
+  }
+
+  /* a canvas cannot be read out, so state changes are mirrored into a polite
+     live region for screen readers */
+  var statusEl = document.getElementById('a11y-status');
+
+  function announce(msg) {
+    if (statusEl) statusEl.textContent = msg;
   }
 
   function pauseGame(on) {
     if (on && G.mode === 'playing') {
       G.mode = 'paused';
       window.HypoAudio.setMusic('menu');
+      announce('Paused.');
     } else if (!on && G.mode === 'paused') {
       G.mode = 'playing';
       window.HypoAudio.setMusic('play');
+      announce('Resumed.');
     }
   }
 
@@ -293,6 +305,9 @@
       sub: cause === 'HYPOGLYCEMIA' ? 'BLOOD GLUCOSE DEPLETED' : 'INSULIN OVERLOAD',
       rows: []
     };
+    announce(cause === 'HYPOGLYCEMIA'
+      ? 'Hypoglycemia. Blood glucose depleted.'
+      : 'Hyperglycemia. Insulin overload.');
     G.shake = 14;
     G.flash = 0.65;
     burst(PLAYER_X, G.player.y, 26, C.amber);
@@ -484,7 +499,7 @@
 
     var band = safeBand();
     var strays = G.glucose < band.lo || G.glucose > band.hi;
-    var drain = (2.9 + (G.speed - 150) * 0.0075) * (G.storm.active ? 1.1 : 1) * (strays ? 1.25 : 1);
+    var drain = HypoRules.drainRate(G.speed, G.storm.active, strays);
     if (G.run < 4) drain *= 0.6;
     addGlucose(-drain * dt);
 
@@ -561,21 +576,15 @@
     G.glucose = clamp(G.glucose + v, 0, 100);
   }
 
-  /* the euglycemic band: forgiving at the start, tight at top speed */
+  /* the euglycemic band and the carb curve live in rules.js, so the tests can
+     exercise them without a canvas */
   function safeBand() {
-    var t = Math.min(1, (G.run * 4.4) / 190);
-    return { lo: 28 + t * 17, hi: 76 - t * 11 };
+    return HypoRules.safeBand(G.run);
   }
 
-  /* fast carbs stop working: each one is worth less than the last, and a fresh
-     run absorbs the first seconds of sugar gently before hitting full strength */
-  var CARB_TOP = 8;
+  var CARB_TOP = HypoRules.CARB_TOP;
   function carbValue() {
-    var base = CARB_TOP - Math.floor(G.carbs / 4);
-    var warm = Math.min(1, 0.45 + (G.run / 10) * 0.55);
-    var val = Math.max(3, Math.round(base * warm));
-    /* the opening two carbs still pay most of their worth */
-    return G.carbs < 2 ? Math.max(5, val) : val;
+    return HypoRules.carbValue(G.carbs, G.run);
   }
 
   function scoreMult() {
@@ -597,7 +606,7 @@
 
     var minGateGap = G.storm.active ? 0.62 : 0.9;
     /* the opening gate gets an extra second of lead so the first read is fair */
-    var forceGate = G.sinceGate > (G.gateSeen ? 3.1 : 4.1);
+    var forceGate = G.sinceGate > HypoRules.gateLead(G.gateSeen);
 
     if (forceGate || (G.sinceGate > minGateGap && Math.random() > orbChance)) spawnGate();
     else spawnOrbs();
@@ -1275,8 +1284,10 @@
 
   /* ───────────────────────────── frame ───────────────────────────── */
 
+  var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
   function render() {
-    var sh = G.shake;
+    var sh = REDUCED_MOTION ? 0 : G.shake;
     ctx.save();
     if (sh > 0.3) ctx.translate(Math.round(rand(-sh, sh) * 0.6), Math.round(rand(-sh, sh) * 0.6));
 
@@ -1329,7 +1340,7 @@
     var small = window.innerWidth < 720;
     var pad = small ? 8 : 18;
     var availW = window.innerWidth - pad * 2;
-    var availH = window.innerHeight - (small ? 34 : 48);
+    var availH = window.innerHeight - (small ? 62 : 66);
     var scale = Math.min(availW / W, availH / H);
     if (scale >= 2) scale = Math.floor(scale);
     scale = Math.max(0.55, scale);
@@ -1345,6 +1356,7 @@
   window.HypoDash = {
     state: G,
     start: startGame,
+    pause: pauseGame,
     toTitle: toTitle,
     band: safeBand,
     carbValue: carbValue,
