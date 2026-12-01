@@ -1249,12 +1249,18 @@
   function drawLesson() {
     if (G.lesson <= 0 || G.mode !== 'playing') return;
     var x = VW / 2;
+    /* upright, the player sits right under the HUD, so the lesson drops into
+       the empty middle of the field instead of on top of the car */
+    var y = PORTRAIT ? 150 : 58;
     if (G.lesson > 6) {
-      txt('STAY INSIDE THE GREEN BAND', x, 58, { color: C.white, align: 'center', shadow: '#12030c' });
-      txt('BOTH ENDS OF THE BAR END THE RUN', x, 70, { color: C.dim, align: 'center', shadow: '#12030c' });
+      txt('STAY INSIDE THE GREEN BAND', x, y, { color: C.white, align: 'center', shadow: '#12030c' });
+      /* upright the field is barely wider than the sentence, so it says the
+         same thing in fewer words instead of running into the edges */
+      txt(PORTRAIT ? 'EITHER END ENDS THE RUN' : 'BOTH ENDS OF THE BAR END THE RUN', x, y + 12,
+        { color: C.dim, align: 'center', shadow: '#12030c' });
     } else if (!G.gateSeen) {
-      txt('AMBER ORBS RAISE GLUCOSE', x, 58, { color: C.amberLite, align: 'center', shadow: '#12030c' });
-      txt('TEAL GATES COOL IT DOWN', x, 70, { color: C.cyan, align: 'center', shadow: '#12030c' });
+      txt('AMBER ORBS RAISE GLUCOSE', x, y, { color: C.amberLite, align: 'center', shadow: '#12030c' });
+      txt('TEAL GATES COOL IT DOWN', x, y + 12, { color: C.cyan, align: 'center', shadow: '#12030c' });
     }
   }
 

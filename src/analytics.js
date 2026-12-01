@@ -14,50 +14,35 @@
    game's own beats arrive as events named after what happened
    (`hypo-start`, `hypo-gameover`, `hypo-share-native`, `hypo-share_open-x`,
    `hypo-save-png`, `hypo-challenge`). `view` is not sent as an event — the
-   pageview already counted it. */
+   pageview already counted it.
+
+   The counter script is written while the page is still parsing, so by the time
+   `src/track.js` runs `count()` is already there. */
 (function () {
   'use strict';
 
-  /* a page may name a different collector before this file loads, which is how
-     the wiring is tested against a local echo without touching this line */
-  var SITE = window.HYPO_ANALYTICS_SITE || ''; /* e.g. 'https://hypodash.goatcounter.com/count' */
+  var SITE = ''; /* e.g. 'https://hypodash.goatcounter.com/count' */
 
   if (!SITE) return;
 
-  /* loopback counts too, so the wiring can be watched before publishing */
-  window.goatcounter = { allow_local: true };
-
-  var script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://gc.zgo.at/count.js';
-  script.setAttribute('data-goatcounter', SITE);
-  document.head.appendChild(script);
-
-  /* count() only exists once that script lands, so early events wait for it */
-  var queue = [];
-
-  function deliver(event) {
-    window.goatcounter.count({
-      path: 'hypo-' + event.name.replace(':', '-'),
-      title: event.path,
-      event: true,
-      no_session: true
-    });
-  }
-
-  var flush = setInterval(function () {
-    if (!window.goatcounter || !window.goatcounter.count) return;
-    clearInterval(flush);
-    while (queue.length) deliver(queue.shift());
-  }, 100);
-  setTimeout(function () { clearInterval(flush); }, 15000);
+  /* a parser-blocking tag: the page counts from its first paint, and every
+     event after it has count() ready without a queue */
+  if (document.readyState !== 'loading') return;
+  document.write(
+    '<script src="https://gc.zgo.at/count.js" data-goatcounter="' + SITE + '"' +
+      ' data-goatcounter-settings=\'{"allow_local":true}\'><\/script>'
+  );
 
   window.HYPO_TRACK = {
     enabled: true,
     send: function (event) {
       if (event.name === 'view') return; /* the pageview already counted it */
-      if (window.goatcounter && window.goatcounter.count) deliver(event);
-      else if (queue.length < 20) queue.push(event);
+      window.goatcounter.count({
+        path: 'hypo-' + event.name.replace(':', '-'),
+        title: event.path,
+        event: true,
+        no_session: true
+      });
     }
   };
 })();
