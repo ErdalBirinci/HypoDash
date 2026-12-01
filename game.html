@@ -108,6 +108,24 @@
         note.hidden = !message;
       }
 
+      /* Only a share that actually happened is announced, so a cancelled sheet
+         or a blocked tab never reaches the counter. */
+      function count(name) {
+        document.dispatchEvent(new CustomEvent('hypodash:share', { detail: name }));
+      }
+
+      /* the intent window carries no opener, and a blocked pop-up is not a share */
+      function openIntent(url) {
+        var win = window.open(url, '_blank');
+        if (!win) return false;
+        try {
+          win.opener = null;
+        } catch (e) {
+          /* already on another origin */
+        }
+        return true;
+      }
+
       window.openShare = function () {
         thumb.src = window.HypoShare.dataUrl(state());
         say('');
@@ -134,21 +152,25 @@
           return;
         }
 
-        document.dispatchEvent(new CustomEvent('hypodash:share', { detail: kind }));
-
         if (kind === 'save') {
           window.HypoShare.save(s).then(function () {
             say('Image saved. Post it wherever you like.');
+            count('save:png');
           });
           return;
         }
 
         if (kind === 'native') {
           window.HypoShare.shareImage(s).then(function (result) {
-            if (result === 'shared') say('Shared.');
-            else if (result === 'unsupported')
+            if (result === 'shared') {
+              say('Shared.');
+              count('share:native');
+            } else if (result === 'unsupported') {
               say('This browser cannot hand an image to the share sheet — use Save PNG.');
-            else if (result === 'failed') say('Sharing failed — use Save PNG instead.');
+            } else if (result === 'failed') {
+              say('Sharing failed — use Save PNG instead.');
+            }
+            /* 'cancelled' means the sheet was closed again: nothing to count */
           });
           return;
         }
@@ -157,22 +179,18 @@
         var text = window.HypoShare.text(s);
 
         if (kind === 'x') {
-          window.open(
-            'https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) +
-              '&url=' + encodeURIComponent(link),
-            '_blank',
-            'noopener'
-          );
+          if (openIntent('https://twitter.com/intent/tweet?text=' + encodeURIComponent(text) +
+              '&url=' + encodeURIComponent(link))) count('share_open:x');
+          else say('The browser blocked the new tab — allow pop-ups to share.');
         } else if (kind === 'facebook') {
-          window.open(
-            'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link),
-            '_blank',
-            'noopener'
-          );
+          if (openIntent('https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(link))) {
+            count('share_open:facebook');
+          } else say('The browser blocked the new tab — allow pop-ups to share.');
         } else if (kind === 'instagram') {
           /* Instagram has no web upload; save the card and let them post it */
           window.HypoShare.save(s).then(function () {
             say('Instagram has no web posting: the card is saved — open Instagram and post it.');
+            count('share_open:instagram');
           });
         }
       });
@@ -192,7 +210,7 @@
         window.HypoTrack.event('gameover');
       });
       document.addEventListener('hypodash:share', function (ev) {
-        window.HypoTrack.event('share:' + (ev.detail || 'native'));
+        window.HypoTrack.event(ev.detail);
       });
     })();
   </script>

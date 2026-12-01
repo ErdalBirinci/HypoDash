@@ -6,7 +6,7 @@ repository root is the site, exactly as written.
 
 ## Which file is which
 
-- **`index.html`** — the landing page, and the front door of the deployed site.
+- **`index.html`** — the landing page, and the front door of the published site.
   Embeds the game in a demo frame on wide screens; on phones it shows a poster
   and a full-screen link instead.
 - **`game.html`** — the game. Press Enter (or tap) to start.
@@ -98,10 +98,24 @@ the share intents a player asks for explicitly.
 
 ## Tracking (off by default)
 
-The game has a hook for the few numbers worth keeping — `view`, `challenge`,
-`start`, `gameover`, `share:<platform>` — and it does nothing until a page names
-a destination. A plain copy of the site therefore makes no requests and needs no
-server.
+The game has a hook for the few numbers worth keeping, and it does nothing
+until a page names a destination. A plain copy of the site therefore makes no
+requests and needs no server.
+
+The event names say what the page can actually observe:
+
+| Event | Means |
+| --- | --- |
+| `view` | the page loaded |
+| `challenge` | it loaded from a shared card (`?s=`) |
+| `start` | a run began |
+| `gameover` | a run ended |
+| `share:native` | the share sheet reported success |
+| `share_open:x`, `share_open:facebook`, `share_open:instagram` | the player left for that platform, or got the card to post it — an opening, not a confirmed post |
+| `save:png` | a card was downloaded |
+
+A cancelled share sheet, a failed share or a blocked pop-up emits nothing, so
+the share numbers never count a click that went nowhere.
 
 To count with any JSON endpoint, define `window.HYPO_TRACK` before
 `src/track.js` loads:
@@ -142,4 +156,4 @@ brand-new tab can show it, which looks exactly like an edit that did not save.
 
 `serve.py` sends `Cache-Control: no-store` on every response, so each reload
 fetches the current file and edits always show up. That is a development
-convenience only; the deployed site is served with normal cache headers.
+convenience only; the published site is served with normal cache headers.

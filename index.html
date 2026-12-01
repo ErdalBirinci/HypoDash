@@ -211,10 +211,15 @@
   })();
 
   /* A shared score arrives as ?s=<score> and the page becomes one entry: the
-     score to beat, and a single button that starts the run. */
+     score to beat, and a single button that starts the run. The visit and that
+     arrival also go to whatever window.HYPO_TRACK names, if anything. */
   (function () {
+    if (window.HypoTrack) window.HypoTrack.event('view');
+
     var score = parseInt(new URLSearchParams(location.search).get('s') || '0', 10);
     if (!(score > 0)) return;
+
+    if (window.HypoTrack) window.HypoTrack.event('challenge');
 
     document.title = 'Beat ' + score + ' — HypoDash';
     document.body.classList.add('is-challenge');
@@ -240,14 +245,6 @@
     /* the headline already says it */
     var el = document.getElementById('challenge');
     if (el) el.hidden = true;
-  })();
-
-  /* view and challenge go to whatever window.HYPO_TRACK names, if anything */
-  (function () {
-    if (!window.HypoTrack) return;
-    window.HypoTrack.event('view');
-    var score = parseInt(new URLSearchParams(location.search).get('s') || '0', 10);
-    if (score > 0) window.HypoTrack.event('challenge');
   })();
 
 </script>

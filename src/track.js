@@ -19,60 +19,68 @@
        send: function (e) { myProvider('event', { name: e.name, path: e.path }); }
      };
 
-   Events: view, challenge, start, gameover, share:<native|x|facebook|
-   instagram|save>. The payload is the event name and the page path — no
-   cookies, no identifiers, nothing about the player. */
+   Events, named for what the page can actually observe:
+
+     view · challenge · start · gameover
+     share:native                     the share sheet reported success
+     share_open:x|facebook|instagram  the player left for a platform, or got the
+                                      card to post it — not a confirmed post
+     save:png                         a card was downloaded
+
+   A cancelled share sheet, a failed share and a blocked pop-up emit nothing.
+   The payload is the event name and the page path: no cookies, no identifiers,
+   nothing about the player. */
 window.HypoTrack = (function () {
   'use strict';
 
-  var NAMES = /^(view|challenge|start|gameover|share(:[a-z]+)?)$/;
+  var NAMES = /^(view|challenge|start|gameover|share:native|share_open:(x|facebook|instagram)|save:png)$/;
 
   function config() {
     var cfg = window.HYPO_TRACK;
     return cfg && cfg.enabled === true ? cfg : null;
   }
 
-  function postJson(endpoint, payload) {
-    try {
-      fetch(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(payload),
-        keepalive: true
-      });
-    } catch (e) {
-      /* offline, or blocked by the browser: counting must never break a run */
+  /* one function that delivers a payload, or null when nothing is wired up */
+  function channel(cfg) {
+    if (!cfg) return null;
+    if (typeof cfg.send === 'function') return cfg.send;
+    if (typeof cfg.endpoint === 'string' && cfg.endpoint) {
+      return function post(payload) {
+        try {
+          fetch(cfg.endpoint, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(payload),
+            keepalive: true
+          }).catch(function () {
+            /* offline or blocked: counting must never break a run */
+          });
+        } catch (e) {
+          /* fetch itself refused */
+        }
+      };
     }
+    return null;
   }
 
   function event(name) {
-    var cfg = config();
-    if (!cfg || typeof name !== 'string' || !NAMES.test(name)) return false;
+    if (typeof name !== 'string' || !NAMES.test(name)) return false;
 
-    var payload = { name: name, path: location.pathname };
+    var send = channel(config());
+    if (!send) return false;
 
-    if (typeof cfg.send === 'function') {
-      try {
-        cfg.send(payload);
-      } catch (e) {
-        return false;
-      }
-      return true;
+    try {
+      send({ name: name, path: location.pathname });
+    } catch (e) {
+      return false;
     }
-
-    if (typeof cfg.endpoint === 'string' && cfg.endpoint) {
-      postJson(cfg.endpoint, payload);
-      return true;
-    }
-
-    return false;
+    return true;
   }
 
   return {
     event: event,
     enabled: function () {
-      var cfg = config();
-      return !!cfg && (typeof cfg.send === 'function' || !!cfg.endpoint);
+      return !!channel(config());
     }
   };
 })();
