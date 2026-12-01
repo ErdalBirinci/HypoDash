@@ -109,6 +109,7 @@
     var PLATFORMS = ['native', 'x', 'facebook', 'instagram', 'save'];
     var FUNNEL = ['challenge', 'start', 'gameover'];
 
+    var timer = null;
     var stamp = document.getElementById('stamp');
     var notice = document.getElementById('notice');
     var funnelEl = document.getElementById('funnel');
@@ -230,6 +231,9 @@
       }).then(function (data) {
         render(data[0], data[1]);
       }).catch(function () {
+        /* a copy without a Worker would only 404 on every retry */
+        clearInterval(timer);
+        timer = null;
         notice.hidden = false;
         notice.innerHTML =
           'This page reads the counters from the hosted build at <code>/api/stats</code> and ' +
@@ -238,9 +242,13 @@
       });
     }
 
-    document.getElementById('reload').addEventListener('click', load);
+    document.getElementById('reload').addEventListener('click', function () {
+      if (!timer) timer = setInterval(load, 15000);
+      load();
+    });
+
+    timer = setInterval(load, 15000);
     load();
-    setInterval(load, 15000);
   })();
 </script>
 </body>

@@ -1260,7 +1260,6 @@
     txt('BEST ' + pad(G.pbs.score, 6), W / 2, 224, { color: C.amber, align: 'center' });
     if (TARGET) {
       txt('TARGET ' + pad(TARGET, 6) + '  ·  BEAT IT', W / 2, 240, { color: C.cyan, align: 'center' });
-      txt('60 FPS  ·  WEB AUDIO SYNTH', W / 2, 254, { color: '#7a4d66', align: 'center' });
     } else {
       txt('60 FPS  ·  WEB AUDIO SYNTH', W / 2, 240, { color: '#7a4d66', align: 'center' });
     }
