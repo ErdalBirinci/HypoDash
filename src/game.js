@@ -41,6 +41,13 @@
   var ctx = canvas.getContext('2d', { alpha: false });
   ctx.imageSmoothingEnabled = false;
 
+  /* The world keeps its own coordinates — x along the stream, y across the
+     lanes — and the portrait view turns the canvas a quarter turn instead:
+     a phone held upright gets the full height of the screen to play in. */
+  var PORTRAIT = false;
+  var VW = W;
+  var VH = H;
+
   /* ───────────────────────────── helpers ───────────────────────────── */
 
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -386,10 +393,10 @@
 
   function canvasPos(ev) {
     var r = canvas.getBoundingClientRect();
-    return {
-      x: (ev.clientX - r.left) * (W / r.width),
-      y: (ev.clientY - r.top) * (H / r.height)
-    };
+    var lx = (ev.clientX - r.left) * (VW / (r.width || 1));
+    var ly = (ev.clientY - r.top) * (VH / (r.height || 1));
+    /* portrait: the stream runs down the screen, so local x is the lane */
+    return PORTRAIT ? { x: ly, y: lx } : { x: lx, y: ly };
   }
 
   function laneFromY(y) {
@@ -1045,11 +1052,13 @@
     ctx.globalAlpha = 1;
   }
 
+  /* drawn outside the world transform, so the numbers stay upright */
   function drawFloats() {
     for (var i = 0; i < G.floats.length; i++) {
       var f = G.floats[i];
       ctx.globalAlpha = Math.max(0, Math.min(1, (f.life / f.max) * 1.7));
-      txt(f.text, f.x, f.y, { color: f.color, align: 'center', shadow: '#12030c' });
+      if (PORTRAIT) txt(f.text, f.y, f.x, { color: f.color, align: 'center', shadow: '#12030c' });
+      else txt(f.text, f.x, f.y, { color: f.color, align: 'center', shadow: '#12030c' });
     }
     ctx.globalAlpha = 1;
   }
@@ -1105,6 +1114,7 @@
   }
 
   function drawHUD() {
+    if (PORTRAIT) return drawHUDPortrait();
     ctx.fillStyle = 'rgba(9,2,11,0.95)';
     ctx.fillRect(0, 0, W, 36);
     px(0, 0, W, 1, 'rgba(255,77,109,0.2)');
@@ -1166,6 +1176,12 @@
     var b = G.banner;
     var a = Math.min(1, b.t * 1.6, (b.max - b.t) * 3);
     ctx.globalAlpha = Math.max(0, a);
+    if (PORTRAIT) {
+      txt(b.text, VW / 2, 70, { scale: 2, color: b.color, align: 'center', shadow: '#12030c' });
+      txt(b.sub, VW / 2, 88, { color: C.white, align: 'center', shadow: '#12030c' });
+      ctx.globalAlpha = 1;
+      return;
+    }
     txt(b.text, W / 2, 52, { scale: 2, color: b.color, align: 'center', shadow: '#12030c' });
     txt(b.sub, W / 2, 70, { color: C.white, align: 'center', shadow: '#12030c' });
     ctx.globalAlpha = 1;
@@ -1174,13 +1190,14 @@
   function drawHint() {
     if (!G.hint || G.mode !== 'playing') return;
     ctx.globalAlpha = 0.8;
-    txt(G.hint, W / 2, 240, { color: C.white, align: 'center', shadow: '#12030c' });
+    txt(G.hint, VW / 2, PORTRAIT ? VH - 18 : 240, { color: C.white, align: 'center', shadow: '#12030c' });
     ctx.globalAlpha = 1;
   }
 
   /* ───────────────────────────── screens ───────────────────────────── */
 
   function drawTitleUI() {
+    if (PORTRAIT) return drawTitlePortrait();
     ctx.fillStyle = 'rgba(6,1,8,0.36)';
     ctx.fillRect(0, 0, W, H);
 
@@ -1233,6 +1250,7 @@
   }
 
   function drawPause() {
+    if (PORTRAIT) return drawPausePortrait();
     ctx.fillStyle = 'rgba(6,1,8,0.72)';
     ctx.fillRect(0, 0, W, H);
     txt('PAUSED', W / 2, 106, { scale: 3, color: C.white, align: 'center', shadow: '#000000' });
@@ -1259,6 +1277,7 @@
   }
 
   function drawGameOver() {
+    if (PORTRAIT) return drawGameOverPortrait();
     var a = clamp((G.over.t - 0.15) / 0.35, 0, 1);
     if (a <= 0) return;
     ctx.globalAlpha = a;
@@ -1284,6 +1303,157 @@
     ctx.globalAlpha = 1;
   }
 
+  /* ──────────────────────── portrait screens ────────────────────────
+     Same pieces, laid out for a tall 270x480 canvas: the landscape screens
+     stay exactly as they were, so only a phone held upright sees these.   */
+
+  function drawHUDPortrait() {
+    var info = statusInfo();
+    var band = safeBand();
+    var bx = 24;
+    var by = 27;
+    var bw = 192;
+    var bh = 9;
+    var bandL = bw * (band.lo / 100);
+    var bandR = bw * (band.hi / 100);
+    var frac = G.glucose / 100;
+    var mx = bx + bw * frac;
+    var i;
+
+    ctx.fillStyle = 'rgba(9,2,11,0.95)';
+    ctx.fillRect(0, 0, VW, 46);
+    px(0, 0, VW, 1, 'rgba(255,77,109,0.2)');
+    px(0, 45, VW, 1, 'rgba(255,77,109,0.32)');
+
+    txt('SCORE', 6, 4, { color: C.dim });
+    txt(pad(G.score, 6), 6, 12, { scale: 2, color: C.white });
+    txt('BEST', VW - 6, 4, { color: C.dim, align: 'right' });
+    txt(pad(G.pbs.score, 6), VW - 6, 12, { color: C.faint, align: 'right' });
+
+    drawTrendArrow(6, 26, G.trend);
+
+    px(bx - 1, by - 1, bw + 2, bh + 2, '#000000');
+    px(bx, by, bw, bh, '#1a0713');
+    px(bx, by, bandL, bh, '#3a0a18');
+    px(bx + bandR, by, bw - bandR, bh, '#3a0a18');
+    px(bx + bandL, by, bandR - bandL, bh, '#123a2c');
+
+    ctx.globalAlpha = G.glucose < 22 || G.glucose > 84 ? 0.65 + Math.sin(G.time * 12) * 0.35 : 1;
+    px(bx, by, bw * frac, bh, info.color);
+    ctx.globalAlpha = 1;
+
+    for (i = 1; i < 4; i++) px(bx + (bw / 4) * i, by, 1, bh, 'rgba(0,0,0,0.32)');
+    px(bx + bandL, by - 2, 1, bh + 4, 'rgba(150,255,225,0.55)');
+    px(bx + bandR, by - 2, 1, bh + 4, 'rgba(150,255,225,0.55)');
+
+    px(mx - 1, by - 2, 3, bh + 4, C.white);
+    px(mx, by - 1, 1, bh + 2, '#0a0207');
+
+    txt(Math.round(G.glucose) + '%', bx + bw + 6, by, { color: C.dim });
+
+    txt(info.label, VW / 2, 38, { color: info.color, align: 'center' });
+    if (G.combo > 1) txt('x' + scoreMult().toFixed(1), VW - 6, 38, { color: C.amber, align: 'right' });
+    if (G.storm.active) txt('STORM ' + Math.ceil(G.storm.timeLeft) + 'S', 6, 38, { color: C.red });
+  }
+
+  function drawTitlePortrait() {
+    var gy = 214;
+
+    ctx.fillStyle = 'rgba(6,1,8,0.36)';
+    ctx.fillRect(0, 0, VW, VH);
+
+    txt('HYPODASH', VW / 2 + 2, 98, { scale: 3, color: '#3d0413', align: 'center' });
+    txt('HYPODASH', VW / 2, 96, { scale: 3, color: C.red, align: 'center' });
+    txt('GLUCOSE FLOW REFLEX', VW / 2, 132, { color: C.cyan, align: 'center' });
+
+    drawEcgPortrait(158);
+
+    drawOrbAt(34, 190, 6, 1);
+    txt('FAST CARBS', 46, 187, { color: C.amberLite });
+    txt('RAISE GLUCOSE', 148, 187, { color: C.faint });
+
+    px(30, gy - 5, 10, 5, C.cyanDim);
+    px(30, gy + 1, 10, 5, C.cyanDim);
+    px(30, gy - 5, 2, 5, C.cyan);
+    px(38, gy - 5, 2, 5, C.cyan);
+    px(30, gy + 1, 2, 5, C.cyan);
+    px(38, gy + 1, 2, 5, C.cyan);
+    txt('INSULIN GATES', 46, 211, { color: C.cyan });
+    txt('COOL GLUCOSE', 148, 211, { color: C.faint });
+
+    txt('KEEP THE BAR IN THE GREEN ZONE', VW / 2, 246, { color: C.dim, align: 'center' });
+
+    if (Math.sin(G.time * 4) > -0.35) {
+      txt('TAP TO START', VW / 2, 304, { scale: 2, color: C.white, align: 'center', shadow: '#000000' });
+    }
+    txt('DRAG LEFT / RIGHT TO STEER', VW / 2, 330, { color: C.faint, align: 'center' });
+    txt('BEST ' + pad(G.pbs.score, 6), VW / 2, 360, { color: C.amber, align: 'center' });
+    txt('60 FPS  ·  WEB AUDIO SYNTH', VW / 2, 408, { color: '#7a4d66', align: 'center' });
+  }
+
+  function drawEcgPortrait(y) {
+    var t = G.time * 120;
+    for (var x = 24; x < VW - 24; x += 3) {
+      var phase = ((x + t) % 120) / 120;
+      var h = 0;
+      if (phase > 0.44 && phase < 0.5) h = -6 * ((phase - 0.44) / 0.06);
+      else if (phase >= 0.5 && phase < 0.56) h = 6 * (1 - (phase - 0.5) / 0.06);
+      else if (phase >= 0.62 && phase < 0.68) h = 3;
+      ctx.globalAlpha = 0.35;
+      px(x, y + h, 2, 1, C.red);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPausePortrait() {
+    ctx.fillStyle = 'rgba(6,1,8,0.72)';
+    ctx.fillRect(0, 0, VW, VH);
+    txt('PAUSED', VW / 2, 196, { scale: 3, color: C.white, align: 'center', shadow: '#000000' });
+    txt('TAP TO RESUME', VW / 2, 236, { color: C.dim, align: 'center' });
+    txt('P  RESUME   ·   M  MUTE', VW / 2, 254, { color: C.faint, align: 'center' });
+  }
+
+  function drawGameOverPortrait() {
+    var a = clamp((G.over.t - 0.15) / 0.35, 0, 1);
+    if (a <= 0) return;
+
+    var danger = G.over.cause === 'HYPOGLYCEMIA' ? C.red : C.orange;
+    var rows = G.over.rows || [];
+    var i, r, y, up;
+
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(6,1,8,0.8)';
+    ctx.fillRect(0, 0, VW, VH);
+
+    panel(12, 46, VW - 24, 192);
+
+    txt(G.over.cause, VW / 2, 58, { scale: 2, color: danger, align: 'center', shadow: '#000000' });
+    txt(G.over.sub, VW / 2, 80, { color: C.faint, align: 'center' });
+    px(28, 92, VW - 56, 1, 'rgba(255,77,109,0.22)');
+
+    for (i = 0; i < rows.length; i++) {
+      r = rows[i];
+      y = 100 + i * 13;
+      txt(r.label, 28, y, { color: C.faint });
+      txt(r.value, VW - 62, y, { color: C.white, align: 'right' });
+      if (r.delta) {
+        up = r.delta > 0;
+        txt((up ? '+' : '-') + Math.abs(r.delta), VW - 28, y, {
+          color: up ? C.green : C.dim,
+          align: 'right'
+        });
+      }
+    }
+
+    if (G.over.t > 0.55) {
+      if (Math.sin(G.time * 4) > -0.3) {
+        txt('TAP TO RETRY', VW / 2, 190, { scale: 2, color: C.white, align: 'center', shadow: '#000000' });
+      }
+      txt('ESC  TITLE', VW / 2, 212, { color: C.faint, align: 'center' });
+    }
+    ctx.globalAlpha = 1;
+  }
+
   /* ───────────────────────────── frame ───────────────────────────── */
 
   var REDUCED_MOTION = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -1291,6 +1461,12 @@
   function render() {
     var sh = REDUCED_MOTION ? 0 : G.shake;
     ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = '#06010a';
+    ctx.fillRect(0, 0, VW, VH);
+    /* transpose the world: along the stream becomes down the screen, and the
+       lanes become columns, with every sprite still drawn upright */
+    if (PORTRAIT) ctx.transform(0, 1, 1, 0, 0, 0);
     if (sh > 0.3) ctx.translate(Math.round(rand(-sh, sh) * 0.6), Math.round(rand(-sh, sh) * 0.6));
 
     drawBackground();
@@ -1299,10 +1475,14 @@
       drawEnts();
       if (G.mode !== 'gameover') drawPlayer();
       drawParticles();
-      drawFloats();
     }
 
     drawOverlayFx();
+    ctx.restore();
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (G.mode !== 'title') drawFloats();
     ctx.restore();
 
     if (G.mode === 'title') {
@@ -1338,16 +1518,32 @@
 
   /* ───────────────────────────── layout ───────────────────────────── */
 
+  function chooseView() {
+    var portrait = false;
+    if (window.matchMedia) portrait = window.matchMedia('(orientation: portrait)').matches;
+    portrait = portrait && window.innerWidth <= 820;
+    if (portrait === PORTRAIT) return;
+
+    PORTRAIT = portrait;
+    VW = PORTRAIT ? H : W;
+    VH = PORTRAIT ? W : H;
+    canvas.width = VW;
+    canvas.height = VH;
+    ctx.imageSmoothingEnabled = false;
+    document.body.classList.toggle('is-portrait', PORTRAIT);
+  }
+
   function fit() {
+    chooseView();
     var small = window.innerWidth < 720;
     var pad = small ? 8 : 18;
     var availW = window.innerWidth - pad * 2;
     var availH = window.innerHeight - (small ? 62 : 66);
-    var scale = Math.min(availW / W, availH / H);
+    var scale = Math.min(availW / VW, availH / VH);
     if (scale >= 2) scale = Math.floor(scale);
-    scale = Math.max(0.55, scale);
-    canvas.style.width = Math.round(W * scale) + 'px';
-    canvas.style.height = Math.round(H * scale) + 'px';
+    scale = Math.max(0.5, scale);
+    canvas.style.width = Math.round(VW * scale) + 'px';
+    canvas.style.height = Math.round(VH * scale) + 'px';
   }
 
   window.addEventListener('resize', fit);
@@ -1357,6 +1553,7 @@
   /* debug hook for automated smoke tests */
   window.HypoDash = {
     state: G,
+    view: function () { return { portrait: PORTRAIT, w: VW, h: VH }; },
     start: startGame,
     pause: pauseGame,
     toTitle: toTitle,

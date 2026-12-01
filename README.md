@@ -70,6 +70,19 @@ carbs / gates / best — so nothing about the player leaves the page.
 The panel never appears inside the landing page's `?embed=1` frame, and any new
 run closes it. Browsers without file sharing fall back to Save PNG.
 
+A card's link carries the score as `?s=<score>`. Opened, it turns the landing
+page into a single entry: the headline states the score, the nav links and the
+long sections drop away, and one **Beat N** button starts a run.
+
+## On a phone
+
+There is no “rotate your device” prompt. A portrait viewport gets its own
+layout: the canvas becomes 270×480, the stream runs down the screen instead of
+across it, and the lanes become columns, so the game fills the height of the
+phone instead of sitting in a 16:9 strip. Horizontal drags steer; the HUD,
+title, pause and game-over screens have portrait layouts of their own. Rotate
+the phone and the landscape view comes back unchanged.
+
 ## Deploying
 
 Deployment is the one task that is not just opening files in a browser: the
@@ -83,8 +96,11 @@ python build.py            # required before every deploy
 The host serves `index.html` as `/` and drops the `.html` extension from the
 rest, so the live site is `/` (landing), `/game` (game) and `/api/*` (counter).
 `dist/` is generated and ignored by git; `deploy.manifest.json` uploads that
-folder plus `worker.js`, which serves the assets and a cookieless daily page
-counter (`POST /api/hit`, totals at `GET /api/stats`). `build.py` also injects the
+folder plus `worker.js`, which serves the assets, a cookieless daily page
+counter (`POST /api/hit`, totals at `GET /api/stats`) and a small event tally
+(`POST /api/event` with `start`, `gameover`, `share`, `share:<platform>` or
+`challenge`, totals at `GET /api/events`). Only those names are accepted, so
+the table cannot fill with junk. `build.py` also injects the
 counter's endpoint meta tag into `dist/`, so a plain static copy of the same
 pages — GitHub Pages, or the local server — never calls an endpoint that does
 not exist there. Without a database binding the endpoints stay quiet and the

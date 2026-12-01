@@ -51,20 +51,9 @@
     </div>
   </div>
   <p id="a11y-status" class="visually-hidden" role="status" aria-live="polite"></p>
-  <div id="rotate">
-    <div class="rotate-inner">
-      <div class="rotate-icon" aria-hidden="true"></div>
-      <h2>Rotate your device</h2>
-      <p>HypoDash is a 16:9 reflex game and plays in landscape.</p>
-      <button id="rotate-dismiss" type="button">Play anyway</button>
-    </div>
-  </div>
   <script>
     /* embedded in the landing page: the frame supplies its own chrome */
     if (location.search.indexOf('embed') !== -1) document.body.classList.add('is-embed');
-    document.getElementById('rotate-dismiss').addEventListener('click', function () {
-      document.getElementById('rotate').classList.add('hidden');
-    });
   </script>
   <script src="src/font.js"></script>
   <script src="src/audio.js"></script>
@@ -144,6 +133,8 @@
           return;
         }
 
+        if (window.countHypoEvent) window.countHypoEvent('share:' + kind);
+
         if (kind === 'save') {
           window.HypoShare.save(s).then(function () {
             say('Image saved. Post it wherever you like.');
@@ -187,19 +178,26 @@
     })();
   </script>
   <script>
-    /* cookieless counter: a daily tally per path and nothing else. Only where
-       the build injected an endpoint, and never from the landing page's
-       embedded frame, so one visit to the landing page counts once. */
+    /* cookieless counting: a daily tally per path, plus start / gameover / share
+       so the funnel can be measured. Only where the build injected an endpoint,
+       and never from the landing page's embedded frame. */
     (function () {
       var meta = document.querySelector('meta[name="hit-endpoint"]');
       if (!meta || document.body.classList.contains('is-embed')) return;
-      try {
-        fetch(meta.getAttribute('content'), {
-          method: 'POST',
-          body: JSON.stringify({ path: location.pathname }),
-          keepalive: true
-        });
-      } catch (e) { /* offline */ }
+      var hit = meta.getAttribute('content');
+      var events = hit.replace(/\/hit$/, '/event');
+
+      function post(url, body) {
+        try {
+          fetch(url, { method: 'POST', body: JSON.stringify(body), keepalive: true });
+        } catch (e) { /* offline */ }
+      }
+
+      post(hit, { path: location.pathname });
+
+      window.countHypoEvent = function (name) { post(events, { name: name }); };
+      document.addEventListener('hypodash:start', function () { window.countHypoEvent('start'); });
+      document.addEventListener('hypodash:gameover', function () { window.countHypoEvent('gameover'); });
     })();
   </script>
 </body>

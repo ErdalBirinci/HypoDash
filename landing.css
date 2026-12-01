@@ -300,6 +300,13 @@ img, iframe { display: block; }
 
 .challenge[hidden] { display: none; }
 
+/* a shared score (?s=) turns the page into a single entry: the score, one
+   button, and the game itself — the rest of the story can wait */
+body.is-challenge .section { display: none; }
+body.is-challenge .nav-links { display: none; }
+body.is-challenge .hero .meta { display: none; }
+body.is-challenge .hero .lead { max-width: 46ch; }
+
 /* ── phones: the embedded demo is too small to play, offer the real thing ── */
 .screen { position: relative; }
 .poster { display: none; }

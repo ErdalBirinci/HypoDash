@@ -209,13 +209,36 @@
     else if (wide.addListener) wide.addListener(load);
   })();
 
-  /* a shared score arrives as ?s=<score> and becomes a challenge line */
+  /* A shared score arrives as ?s=<score> and the page becomes one entry: the
+     score to beat, and a single button that starts the run. */
   (function () {
     var score = parseInt(new URLSearchParams(location.search).get('s') || '0', 10);
+    if (!(score > 0)) return;
+
+    document.title = 'Beat ' + score + ' — HypoDash';
+    document.body.classList.add('is-challenge');
+
+    document.querySelector('.hero .eyebrow').textContent = 'A score to beat';
+    document.querySelector('.hero h1').textContent = 'Someone scored ' + score + '.';
+    document.querySelector('.hero .lead').textContent =
+      'One button starts the same bloodstream. Hold the euglycemic band longer than they did.';
+
+    var play = document.querySelector('.hero .actions .btn-primary');
+    play.textContent = 'Beat ' + score;
+    play.setAttribute('href', 'game.html?s=' + score);
+
+    var how = document.querySelector('.hero .actions .btn-ghost');
+    if (how) how.parentNode.removeChild(how);
+
+    var navPlay = document.querySelector('.nav .btn-primary');
+    if (navPlay) {
+      navPlay.textContent = 'Beat ' + score;
+      navPlay.setAttribute('href', 'game.html?s=' + score);
+    }
+
+    /* the headline already says it */
     var el = document.getElementById('challenge');
-    if (!el || !(score > 0)) return;
-    el.textContent = 'Someone scored ' + score + '. Beat it.';
-    el.hidden = false;
+    if (el) el.hidden = true;
   })();
 
   /* cookieless counter: a daily tally per path and nothing else. The endpoint
@@ -224,13 +247,19 @@
   (function () {
     var meta = document.querySelector('meta[name="hit-endpoint"]');
     if (!meta) return;
-    try {
-      fetch(meta.getAttribute('content'), {
-        method: 'POST',
-        body: JSON.stringify({ path: location.pathname }),
-        keepalive: true
-      });
-    } catch (e) { /* offline */ }
+    var hit = meta.getAttribute('content');
+
+    function post(url, body) {
+      try {
+        fetch(url, { method: 'POST', body: JSON.stringify(body), keepalive: true });
+      } catch (e) { /* offline */ }
+    }
+
+    post(hit, { path: location.pathname });
+
+    /* how many visits arrive from a shared score card */
+    var target = parseInt(new URLSearchParams(location.search).get('s') || '0', 10);
+    if (target > 0) post(hit.replace(/\/hit$/, '/event'), { name: 'challenge' });
   })();
 </script>
 
