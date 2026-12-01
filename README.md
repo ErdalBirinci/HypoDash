@@ -63,8 +63,11 @@ The host serves `index.html` as `/` and drops the `.html` extension from the
 rest, so the live site is `/` (landing), `/game` (game) and `/api/*` (counter).
 `dist/` is generated and ignored by git; `deploy.manifest.json` uploads that
 folder plus `worker.js`, which serves the assets and a cookieless daily page
-counter (`POST /api/hit`, totals at `GET /api/stats`). Without a database
-binding both endpoints stay quiet and the site works as plain static files.
+counter (`POST /api/hit`, totals at `GET /api/stats`). `build.py` also injects the
+counter's endpoint meta tag into `dist/`, so a plain static copy of the same
+pages — GitHub Pages, or the local server — never calls an endpoint that does
+not exist there. Without a database binding the endpoints stay quiet and the
+site works as static files.
 
 ## Why not `python -m http.server`?
 

@@ -16,6 +16,21 @@ OUT = ROOT / "dist"
 FILES = ["index.html", "game.html", "style.css", "landing.css", "favicon.svg", "og.jpg"]
 DIRS = ["src"]
 
+# Only this build ships the Worker, so only this build gets the counter
+# endpoint. A static copy (GitHub Pages) keeps the source, which has no meta and
+# therefore never posts.
+COUNTER_META = '<meta name="hit-endpoint" content="/api/hit">\n'
+COUNTER_PAGES = ["index.html", "game.html"]
+
+
+def add_counter_endpoint(out):
+    for name in COUNTER_PAGES:
+        path = out / name
+        html = path.read_text(encoding="utf-8")
+        if COUNTER_META.strip() in html:
+            continue
+        path.write_text(html.replace("</head>", COUNTER_META + "</head>", 1), encoding="utf-8")
+
 
 def main():
     if OUT.exists():
@@ -25,6 +40,7 @@ def main():
         shutil.copy2(ROOT / name, OUT / name)
     for name in DIRS:
         shutil.copytree(ROOT / name, OUT / name)
+    add_counter_endpoint(OUT)
     count = sum(1 for p in OUT.rglob("*") if p.is_file())
     print("built dist/ with %d files" % count)
 
