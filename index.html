@@ -191,6 +191,7 @@
 
 </main>
 
+<script src="src/track.js"></script>
 <script>
   /* the demo frame only exists on wide screens: on phones the poster stands in
      for it, and the game is never downloaded or booted in the background */
@@ -239,6 +240,14 @@
     /* the headline already says it */
     var el = document.getElementById('challenge');
     if (el) el.hidden = true;
+  })();
+
+  /* view and challenge go to whatever window.HYPO_TRACK names, if anything */
+  (function () {
+    if (!window.HypoTrack) return;
+    window.HypoTrack.event('view');
+    var score = parseInt(new URLSearchParams(location.search).get('s') || '0', 10);
+    if (score > 0) window.HypoTrack.event('challenge');
   })();
 
 </script>

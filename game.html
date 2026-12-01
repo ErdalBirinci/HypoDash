@@ -59,6 +59,7 @@
   <script src="src/audio.js"></script>
   <script src="src/rules.js"></script>
   <script src="src/share.js"></script>
+  <script src="src/track.js"></script>
   <script src="src/game.js"></script>
   <script>
     /* on-screen controls, so touch players are not stuck without P and M */
@@ -133,6 +134,8 @@
           return;
         }
 
+        document.dispatchEvent(new CustomEvent('hypodash:share', { detail: kind }));
+
         if (kind === 'save') {
           window.HypoShare.save(s).then(function () {
             say('Image saved. Post it wherever you like.');
@@ -172,6 +175,24 @@
             say('Instagram has no web posting: the card is saved — open Instagram and post it.');
           });
         }
+      });
+    })();
+  </script>
+  <script>
+    /* view / start / game over / share reach whatever window.HYPO_TRACK names;
+       with nothing configured every call is a no-op */
+    (function () {
+      if (!window.HypoTrack || document.body.classList.contains('is-embed')) return;
+
+      window.HypoTrack.event('view');
+      document.addEventListener('hypodash:start', function () {
+        window.HypoTrack.event('start');
+      });
+      document.addEventListener('hypodash:gameover', function () {
+        window.HypoTrack.event('gameover');
+      });
+      document.addEventListener('hypodash:share', function (ev) {
+        window.HypoTrack.event('share:' + (ev.detail || 'native'));
       });
     })();
   </script>

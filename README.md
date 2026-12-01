@@ -16,6 +16,8 @@ repository root is the site, exactly as written.
   and the game loop itself.
 - `src/share.js` — draws a finished run as a 1080×1350 score card and hands it
   to the browser (see [Sharing a score](#sharing-a-score)).
+- `src/track.js` — the counting hook: silent until a page configures it (see
+  [Tracking](#tracking-off-by-default)).
 - `style.css` — the game's dark maroon palette. `landing.css` — the landing
   page's warm paper palette.
 - `favicon.svg`, `og.jpg` — icon and link-preview image.
@@ -93,6 +95,43 @@ There is also no backend. Pages, counters, funnels and a score API used to run
 behind the site; none of it ships any more, so nothing on any page makes a
 request to an endpoint that would not answer. The only network calls left are
 the share intents a player asks for explicitly.
+
+## Tracking (off by default)
+
+The game has a hook for the few numbers worth keeping — `view`, `challenge`,
+`start`, `gameover`, `share:<platform>` — and it does nothing until a page names
+a destination. A plain copy of the site therefore makes no requests and needs no
+server.
+
+To count with any JSON endpoint, define `window.HYPO_TRACK` before
+`src/track.js` loads:
+
+```html
+<script>
+  window.HYPO_TRACK = {
+    enabled: true,
+    endpoint: 'https://your-collector.example/hypodash'
+  };
+</script>
+```
+
+Or hand the event to a provider you already run — the hook never picks one for
+you:
+
+```html
+<script>
+  window.HYPO_TRACK = {
+    enabled: true,
+    send: function (event) {
+      myProvider('event', { name: event.name, path: event.path });
+    }
+  };
+</script>
+```
+
+Each event is `{ name, path }` and nothing else: no cookies, no identifiers, no
+storage. `HypoTrack.enabled()` says whether anything is wired up, and an unknown
+event name is dropped rather than sent.
 
 ## Why not `python -m http.server`?
 
