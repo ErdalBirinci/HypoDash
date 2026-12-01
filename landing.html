@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HypoDash — a reflex game about blood glucose</title>
+<link rel="stylesheet" href="landing.css">
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="mark" href="landing.html"><i aria-hidden="true"></i>HypoDash</a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#loop">The loop</a>
+      <a href="#rules">Rules</a>
+      <a href="#play">Play</a>
+      <a href="#notes">Design</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="index.html">Play now</a>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">A reflex game about blood glucose</p>
+        <h1>Ride the sugar.<br>Dodge the crash.</h1>
+        <p class="lead">Three lanes, one glucose bar, and both ends of the meter are lethal. HypoDash is a browser reflex game set inside a bloodstream — eat what keeps you alive, thread what keeps you level.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="index.html">Play in browser</a>
+          <a class="btn btn-ghost" href="#loop">How it works</a>
+        </div>
+        <ul class="meta">
+          <li>60 fps canvas</li>
+          <li>Arrow keys or touch</li>
+          <li>No install</li>
+          <li>Best score saved on your device</li>
+        </ul>
+      </div>
+
+      <div class="console">
+        <div class="screen">
+          <iframe src="index.html?embed=1" title="HypoDash — playable demo"></iframe>
+        </div>
+        <div class="console-bar">
+          <span class="dot" aria-hidden="true"></span>
+          <span>Live demo — click it, then press <kbd>Enter</kbd></span>
+          <a href="index.html">Full screen ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="loop" class="section">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">The loop</p>
+        <h2>Eat, thread, hold the band.</h2>
+        <p class="sub">Every run is the same three decisions, arriving faster.</p>
+      </div>
+      <div class="grid-3">
+        <article class="card">
+          <div class="icon"><span class="ico-orb" aria-hidden="true"></span></div>
+          <h3>Fast carbs</h3>
+          <p>Amber orbs raise your glucose. Every fourth carb is worth less than the last, so a sugar rush always has a ceiling.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><span class="ico-gate" aria-hidden="true"></span></div>
+          <h3>Insulin gates</h3>
+          <p>Teal barriers with a single gap. Thread it to cool down — but cooling only starts above 60%, and tops out at four points.</p>
+        </article>
+        <article class="card">
+          <div class="icon"><span class="ico-band" aria-hidden="true"></span></div>
+          <h3>The band</h3>
+          <p>Euglycemia starts wide and narrows as you speed up. Outside it, glucose drains a quarter faster.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="rules" class="section tinted">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Two ends, one bar</p>
+        <h2>0 and 100 are the same ending.</h2>
+      </div>
+      <div class="pair">
+        <article class="panel low">
+          <b>0%</b>
+          <h3>Hypoglycemia</h3>
+          <p>Run dry and the run ends. Orbs are the only thing that refills you, and on a long run they are never quite enough.</p>
+        </article>
+        <article class="panel high">
+          <b>100%</b>
+          <h3>Hyperglycemia</h3>
+          <p>Sugar is just as lethal. Eating everything is a strategy right up until the bar reaches the ceiling.</p>
+        </article>
+      </div>
+      <p class="footnote">Between them: glucose storms every 15–25 seconds — tighter spawns, faster drain, and a banner when it passes.</p>
+    </div>
+  </section>
+
+  <section id="play" class="section">
+    <div class="wrap split">
+      <div>
+        <p class="eyebrow">Play</p>
+        <h2>It runs in the tab you already have.</h2>
+        <p class="sub">No download, no account, no queue. Runs last a minute or two — long enough to feel a rhythm, short enough to want another.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="index.html">Start a run</a>
+        </div>
+      </div>
+      <dl class="controls">
+        <div><dt><kbd>↑</kbd><kbd>↓</kbd> or <kbd>W</kbd><kbd>S</kbd></dt><dd>Change lane</dd></div>
+        <div><dt><kbd>P</kbd> or <kbd>Esc</kbd></dt><dd>Pause</dd></div>
+        <div><dt><kbd>M</kbd></dt><dd>Mute</dd></div>
+        <div><dt>Tap / drag</dt><dd>Steer on touch</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="notes" class="section tinted">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="eyebrow">Design notes</p>
+        <h2>Fair, legible, and never random.</h2>
+      </div>
+      <div class="notes">
+        <div class="note">
+          <span>01</span>
+          <div>
+            <h3>A fair opening</h3>
+            <p>The first carbs pay nearly full value and the first gate gives you an extra second of lead. Nothing kills you early by accident — only by greed.</p>
+          </div>
+        </div>
+        <div class="note">
+          <span>02</span>
+          <div>
+            <h3>Sugar you can read</h3>
+            <p>A weakened orb shrinks its fill and loses its glint, so you can see what a lane is worth before you commit to it.</p>
+          </div>
+        </div>
+        <div class="note">
+          <span>03</span>
+          <div>
+            <h3>Storms, not spikes</h3>
+            <p>Every storm is announced, lasts a handful of seconds, and clears with the same banner. Nothing arrives without a warning.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section cta-wrap">
+    <div class="wrap">
+      <div class="cta">
+        <p class="eyebrow">Ready</p>
+        <h2>Your bloodstream is waiting.</h2>
+        <p class="sub">A minute to learn, a few minutes to survive, and a score worth beating.</p>
+        <div class="actions center">
+          <a class="btn btn-primary" href="index.html">Play HypoDash</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-inner">
+    <p>HypoDash — a reflex game about blood glucose, built with canvas and Web Audio.</p>
+    <p class="muted">Not medical advice. Game characters are not patients.</p>
+  </div>
+</footer>
+
+</body>
+</html>
