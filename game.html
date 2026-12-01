@@ -97,9 +97,10 @@
   </script>
   <script>
     /* cookieless counter: a daily tally per path and nothing else. Only over
-       HTTPS, so the local dev server never logs 501s for it. */
+       HTTPS, and never from the landing page's embedded frame, so one visit to
+       the landing page counts once. */
     try {
-      if (location.protocol === 'https:') fetch('/api/hit', {
+      if (location.protocol === 'https:' && !document.body.classList.contains('is-embed')) fetch('/api/hit', {
         method: 'POST',
         body: JSON.stringify({ path: location.pathname }),
         keepalive: true

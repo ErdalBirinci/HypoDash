@@ -1,7 +1,9 @@
 # HypoDash
 
 A browser reflex game about blood glucose, plus a landing page for it. Plain
-HTML, CSS and JavaScript — no dependencies, no build step for the site itself.
+HTML, CSS and JavaScript — no dependencies and no bundler; the pages are
+shipped exactly as written. Deploying does need one step, the copy into
+`dist/` made by `build.py` (see [Deploying](#deploying)).
 
 ## Which file is which
 
@@ -49,8 +51,12 @@ lead the first gate gets.
 
 ## Deploying
 
+Deployment is the one task that is not just opening files in a browser: the
+host uploads a folder of finished files, so `build.py` copies the public ones
+into `dist/` first.
+
 ```
-python build.py            # copies the public files into dist/
+python build.py            # required before every deploy
 ```
 
 The host serves `index.html` as `/` and drops the `.html` extension from the
