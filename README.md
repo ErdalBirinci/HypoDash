@@ -30,7 +30,8 @@ The top bar is the whole game state at a glance:
   heading.
 - **Status word** — `EUGLYCEMIA`, `LOW GLUCOSE`, `HIGH GLUCOSE`, then
   `HYPOGLYCEMIA` or `HYPERGLYCEMIA` when it is nearly over.
-- **Score and best**, left and right, and the combo multiplier under the score.
+- **Score on the left, best on the right**, and the combo multiplier under
+  the best.
 
 ### Fast carbs
 
