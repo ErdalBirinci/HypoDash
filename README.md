@@ -1,9 +1,8 @@
 # HypoDash
 
 A browser reflex game about blood glucose, plus a landing page for it. Plain
-HTML, CSS and JavaScript — no dependencies and no bundler; the pages are
-shipped exactly as written. Deploying does need one step, the copy into
-`dist/` made by `build.py` (see [Deploying](#deploying)).
+HTML, CSS and JavaScript — no dependencies, no bundler and no server: the
+repository root is the site, exactly as written.
 
 ## Which file is which
 
@@ -19,14 +18,9 @@ shipped exactly as written. Deploying does need one step, the copy into
   to the browser (see [Sharing a score](#sharing-a-score)).
 - `style.css` — the game's dark maroon palette. `landing.css` — the landing
   page's warm paper palette.
-- `stats.html` — the measurement page (`/stats` on the hosted build): today's
-  challenge → start → finish → share funnel, shares per platform, page views
-  and the last days, read straight from the API. On a static copy it says so
-  and links to the hosted one.
 - `favicon.svg`, `og.jpg` — icon and link-preview image.
 - `tests/rules.test.js` — Node tests for the rules.
-- `serve.py`, `build.py`, `worker.js`, `deploy.manifest.json` — local server,
-  deploy copy step, and hosting entrypoint (see below).
+- `serve.py` — the local development server (see below).
 
 `game.html` and `index.html` are the two pages; everything else is support.
 
@@ -87,29 +81,18 @@ phone instead of sitting in a 16:9 strip. Horizontal drags steer; the HUD,
 title, pause and game-over screens have portrait layouts of their own. Rotate
 the phone and the landscape view comes back unchanged.
 
-## Deploying
+## Publishing
 
-Deployment is the one task that is not just opening files in a browser: the
-host uploads a folder of finished files, so `build.py` copies the public ones
-into `dist/` first.
+Publishing is a push. GitHub Pages serves the repository root from `master`,
+so the live site is <https://erdalbirinci.github.io/HypoDash/> and the game is
+<https://erdalbirinci.github.io/HypoDash/game.html>. There is no build step and
+nothing to assemble: what is in the repo is what is served, with `.html` part of
+the URL.
 
-```
-python build.py            # required before every deploy
-```
-
-The host serves `index.html` as `/` and drops the `.html` extension from the
-rest, so the live site is `/` (landing), `/game` (game) and `/api/*` (counter).
-`dist/` is generated and ignored by git; `deploy.manifest.json` uploads that
-folder plus `worker.js`, which serves the assets, a cookieless daily page
-counter (`POST /api/hit`, totals at `GET /api/stats`) and a small event tally
-(`POST /api/event` with `start`, `gameover`, `share`, `share:<platform>` or
-`challenge`, totals at `GET /api/events`). Only those names are accepted, so
-the table cannot fill with junk. `/stats` renders both of those counters as a
-page, no curl needed. `build.py` also injects the
-counter's endpoint meta tag into `dist/`, so a plain static copy of the same
-pages — GitHub Pages, or the local server — never calls an endpoint that does
-not exist there. Without a database binding the endpoints stay quiet and the
-site works as static files.
+There is also no backend. Pages, counters, funnels and a score API used to run
+behind the site; none of it ships any more, so nothing on any page makes a
+request to an endpoint that would not answer. The only network calls left are
+the share intents a player asks for explicitly.
 
 ## Why not `python -m http.server`?
 

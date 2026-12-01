@@ -11,14 +11,14 @@
 <meta property="og:site_name" content="HypoDash" />
 <meta property="og:title" content="HypoDash — a reflex game about blood glucose" />
 <meta property="og:description" content="Three lanes, one glucose bar, and both ends of the meter are lethal." />
-<meta property="og:url" content="https://hypodash-qp9sq2.freebuff.site/" />
-<meta property="og:image" content="https://hypodash-qp9sq2.freebuff.site/og.jpg" />
+<meta property="og:url" content="https://erdalbirinci.github.io/HypoDash/game.html" />
+<meta property="og:image" content="https://erdalbirinci.github.io/HypoDash/og.jpg" />
 <meta property="og:image:width" content="1392" />
 <meta property="og:image:height" content="752" />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="HypoDash — a reflex game about blood glucose" />
 <meta name="twitter:description" content="Three lanes, one glucose bar, and both ends of the meter are lethal." />
-<meta name="twitter:image" content="https://hypodash-qp9sq2.freebuff.site/og.jpg" />
+<meta name="twitter:image" content="https://erdalbirinci.github.io/HypoDash/og.jpg" />
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -133,8 +133,6 @@
           return;
         }
 
-        if (window.countHypoEvent) window.countHypoEvent('share:' + kind);
-
         if (kind === 'save') {
           window.HypoShare.save(s).then(function () {
             say('Image saved. Post it wherever you like.');
@@ -175,29 +173,6 @@
           });
         }
       });
-    })();
-  </script>
-  <script>
-    /* cookieless counting: a daily tally per path, plus start / gameover / share
-       so the funnel can be measured. Only where the build injected an endpoint,
-       and never from the landing page's embedded frame. */
-    (function () {
-      var meta = document.querySelector('meta[name="hit-endpoint"]');
-      if (!meta || document.body.classList.contains('is-embed')) return;
-      var hit = meta.getAttribute('content');
-      var events = hit.replace(/\/hit$/, '/event');
-
-      function post(url, body) {
-        try {
-          fetch(url, { method: 'POST', body: JSON.stringify(body), keepalive: true });
-        } catch (e) { /* offline */ }
-      }
-
-      post(hit, { path: location.pathname });
-
-      window.countHypoEvent = function (name) { post(events, { name: name }); };
-      document.addEventListener('hypodash:start', function () { window.countHypoEvent('start'); });
-      document.addEventListener('hypodash:gameover', function () { window.countHypoEvent('gameover'); });
     })();
   </script>
 </body>
