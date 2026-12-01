@@ -117,35 +117,27 @@ The event names say what the page can actually observe:
 A cancelled share sheet, a failed share or a blocked pop-up emits nothing, so
 the share numbers never count a click that went nowhere.
 
-To count with any JSON endpoint, define `window.HYPO_TRACK` before
-`src/track.js` loads:
+The site uses **GoatCounter**: no cookies, no personal data, no consent banner,
+and a free hosted dashboard for a site this size. Switching it on is one line in
+`src/analytics.js` — the URL the GoatCounter sign-up gives you:
 
-```html
-<script>
-  window.HYPO_TRACK = {
-    enabled: true,
-    endpoint: 'https://your-collector.example/hypodash'
-  };
-</script>
+```js
+var SITE = 'https://hypodash.goatcounter.com/count';
 ```
 
-Or hand the event to a provider you already run — the hook never picks one for
-you:
+Until that line has a URL nothing is loaded and no request is made.
 
-```html
-<script>
-  window.HYPO_TRACK = {
-    enabled: true,
-    send: function (event) {
-      myProvider('event', { name: event.name, path: event.path });
-    }
-  };
-</script>
-```
+What you get: every page load is a pageview with its path, and the game's own
+beats arrive as events — `hypo-start`, `hypo-gameover`, `hypo-challenge`,
+`hypo-share-native`, `hypo-share_open-x`, `hypo-save-png` and so on. `view` is
+not sent as an event, because the pageview already counted it.
 
-Each event is `{ name, path }` and nothing else: no cookies, no identifiers, no
-storage. `HypoTrack.enabled()` says whether anything is wired up, and an unknown
-event name is dropped rather than sent.
+`src/track.js` is still provider-agnostic: it hands `{ name, path }` to whatever
+`window.HYPO_TRACK` names, so a different collector means rewriting the small
+`send` in `src/analytics.js` and nothing else. Each event carries the name and
+the page path — no cookies, no identifiers, no storage. `HypoTrack.enabled()`
+says whether anything is wired up, and an unknown event name is dropped rather
+than sent.
 
 ## Why not `python -m http.server`?
 

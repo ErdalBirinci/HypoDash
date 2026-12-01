@@ -19,6 +19,7 @@
   var STEP = 1 / 60;
   var BEST_KEY = 'hypodash.best'; /* legacy score-only key, read once to seed the new store */
   var PB_KEY = 'hypodash.pbs';
+  var TAUGHT_KEY = 'hypodash.taught'; /* the first run teaches once, then stops */
 
   var C = {
     white: '#f7f2ff',
@@ -144,6 +145,24 @@
 
   /* ───────────────────────────── state ───────────────────────────── */
 
+  /* the first run is the only one that teaches; after that the title screen's
+     three lines are the reminder */
+  function wasTaught() {
+    try {
+      return localStorage.getItem(TAUGHT_KEY) === '1';
+    } catch (e) {
+      return true; /* storage blocked: do not teach on every run */
+    }
+  }
+
+  function markTaught() {
+    try {
+      localStorage.setItem(TAUGHT_KEY, '1');
+    } catch (e) {
+      /* storage blocked */
+    }
+  }
+
   function loadPbs() {
     var p = { score: 0, combo: 0, gates: 0, distance: 0 };
     try {
@@ -187,6 +206,7 @@
     floats: [],
     spawnTimer: 2,
     sinceGate: 0,
+    lesson: 0,
     banner: null,
     trend: 0,
     hist: [],
@@ -269,6 +289,9 @@
     G.floats.length = 0;
     G.spawnTimer = 1.6;
     G.sinceGate = 0;
+    /* a first-time player gets ten seconds of the band explained while they
+       play, not a wall of text on the title screen */
+    G.lesson = wasTaught() ? 0 : 10;
     G.banner = null;
     G.trend = 0;
     G.hist.length = 0;
@@ -358,6 +381,8 @@
     if (TARGET) {
       G.over.rows.push({ label: 'TARGET', value: pad(TARGET, 6), delta: cur.score - TARGET });
     }
+
+    if (G.lesson > 0) markTaught();
 
     window.HypoAudio.sfx.gameover();
     window.HypoAudio.setMusic('menu');
@@ -500,6 +525,7 @@
 
   function updatePlay(dt) {
     G.run += dt;
+    if (G.lesson > 0) G.lesson = Math.max(0, G.lesson - dt);
     G.hitstop = Math.max(0, G.hitstop - dt);
     var frozen = G.hitstop > 0;
 
@@ -561,7 +587,10 @@
 
     /* in portrait a drag is the whole control scheme, so its hint waits until
        one has actually happened instead of counting down from the start */
-    if (G.run < 5 || (PORTRAIT && !G.steered && G.run < 9)) {
+    if (G.lesson > 0) {
+      /* the first line of the lesson sits where the hint would */
+      G.hint = G.lesson > 6 ? '' : PORTRAIT ? 'DRAG LEFT / RIGHT TO STEER' : 'UP / DOWN TO CHANGE LANE';
+    } else if (G.run < 5 || (PORTRAIT && !G.steered && G.run < 9)) {
       G.hint = PORTRAIT ? 'DRAG LEFT / RIGHT TO STEER' : 'UP / DOWN TO CHANGE LANE';
     } else if (G.gateSeen && G.run < 13) {
       G.hint = 'THREAD THE INSULIN GATE GAP';
@@ -667,6 +696,7 @@
   }
 
   function spawnGate() {
+    var first = !G.gateSeen;
     G.sinceGate = 0;
     G.gateSeen = true;
     G.ents.push({
@@ -674,7 +704,8 @@
       x: W + 40,
       w: 20,
       gapLane: Math.floor(rand(0, 3)),
-      gapH: 50 - Math.min(12, G.run * 0.06),
+      /* the very first gate of the first run is wider: an easy thread to learn on */
+      gapH: (first && G.lesson > 0 ? 64 : 50) - Math.min(12, G.run * 0.06),
       passed: false,
       crashed: false,
       seed: Math.random()
@@ -1213,6 +1244,20 @@
     ctx.globalAlpha = 1;
   }
 
+  /* the first ten seconds of the first run: what the band is, then what moves
+     it. Drawn over the empty opening of the field, never over a gate. */
+  function drawLesson() {
+    if (G.lesson <= 0 || G.mode !== 'playing') return;
+    var x = VW / 2;
+    if (G.lesson > 6) {
+      txt('STAY INSIDE THE GREEN BAND', x, 58, { color: C.white, align: 'center', shadow: '#12030c' });
+      txt('BOTH ENDS OF THE BAR END THE RUN', x, 70, { color: C.dim, align: 'center', shadow: '#12030c' });
+    } else if (!G.gateSeen) {
+      txt('AMBER ORBS RAISE GLUCOSE', x, 58, { color: C.amberLite, align: 'center', shadow: '#12030c' });
+      txt('TEAL GATES COOL IT DOWN', x, 70, { color: C.cyan, align: 'center', shadow: '#12030c' });
+    }
+  }
+
   function drawHint() {
     if (!G.hint || G.mode !== 'playing') return;
     ctx.globalAlpha = 0.8;
@@ -1528,6 +1573,7 @@
       drawHUD();
       drawBanner();
       drawHint();
+      drawLesson();
       if (G.mode === 'paused') drawPause();
       if (G.mode === 'gameover') drawGameOver();
     }
